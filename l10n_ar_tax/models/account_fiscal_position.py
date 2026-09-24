@@ -57,6 +57,30 @@ class AccountFiscalPosition(models.Model):
             Domain(self._shared_to_branches_domain(company)) & Domain("l10n_ar_tax_ids.tax_type", "=", "withholding")
         )
 
+    def _check_tax_group_overlap_fp(self, fp_tax, partner, partner_tax, company, date):
+        """Un contacto no puede tener más de un impuesto vigente por grupo. Método aparte para que otros
+        módulos (ej. l10n_ar_sircip) puedan permitir el solapamiento."""
+        if len(partner_tax) > 1:
+            raise RedirectWarning(
+                message=_(
+                    "Contact '%(name)s' (id: %(id)s) has multiple active taxes for the tax group "
+                    "'%(tax_group)s' on date '%(date)s' and company '%(company)s'. See "
+                    "the 'Accounting' tab on the contact form view.",
+                    name=partner.name,
+                    id=partner.id,
+                    tax_group=fp_tax.default_tax_id.tax_group_id.name,
+                    date=date,
+                    company=company.name,
+                ),
+                action=partner.get_record_default_action(),
+                button_text=_("Edit contact"),
+            )
+
+    def _needs_clean_up_0_taxes(self, partner_tax):
+        """Se descartan los impuestos cuyo monto sea 0, excepto los de tipo "earnings_scale" (la escala define
+        el monto). Método aparte para que otros módulos (ej. l10n_ar_sircip) puedan conservar impuestos en 0."""
+        return bool(partner_tax and partner_tax.l10n_ar_withholding_tax_type != "earnings_scale" and partner_tax.amount == 0)
+
     def _l10n_ar_add_taxes(self, partner, company, date, tax_type, payment=None, exclude_jurisdictions=()):
         """'exclude_jurisdictions': códigos de jurisdicción (ej. '901') de los impuestos que no se buscan."""
         # TODO deberiamos unificar mucho de este codigo con _get_tax_domain, _compute_withholdings y _check_tax_group_overlap
@@ -90,23 +114,8 @@ class AccountFiscalPosition(models.Model):
             # agregamos taxes para grupos de impuestos que no estaban seteados en el partner
             if not partner_tax:
                 partner_tax = fp_tax._get_missing_taxes(partner, date, payment)
-            if len(partner_tax) > 1:
-                raise RedirectWarning(
-                    message=_(
-                        "Contact '%(name)s' (id: %(id)s) has multiple active taxes for the tax group "
-                        "'%(tax_group)s' on date '%(date)s' and company '%(company)s'. See "
-                        "the 'Accounting' tab on the contact form view.",
-                        name=partner.name,
-                        id=partner.id,
-                        tax_group=fp_tax.default_tax_id.tax_group_id.name,
-                        date=date,
-                        company=company.name,
-                    ),
-                    action=partner.get_record_default_action(),
-                    button_text=_("Edit contact"),
-                )
-            if partner_tax and partner_tax.l10n_ar_withholding_tax_type != "earnings_scale" and partner_tax.amount == 0:
-                # se eliminan todos los impuestos cuyo monto sea 0, excepto los de tipo "earnings_scale"
+            self._check_tax_group_overlap_fp(fp_tax, partner, partner_tax, company, date)
+            if self._needs_clean_up_0_taxes(partner_tax):
                 continue
             taxes |= partner_tax
         return taxes

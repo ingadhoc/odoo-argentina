@@ -1400,6 +1400,18 @@ msgstr ""
 
 #. module: l10n_ar_tax
 #. odoo-python
+#: code:addons/l10n_ar_tax/models/account_tax.py:0
+msgid ""
+"There can't be two active taxes with the same tax group, jurisdiction, aliquot and type on the same company. Archive one of them or merge them:\n"
+"* Tax: %(tax)s\n"
+"* Duplicated tax: %(duplicated)s\n"
+"* Tax group: %(group)s\n"
+"* Jurisdiction: %(state)s\n"
+"* Aliquot: %(amount)s"
+msgstr ""
+
+#. module: l10n_ar_tax
+#. odoo-python
 #: code:addons/l10n_ar_tax/models/res_company_jurisdiction_padron.py:0
 msgid ""
 "This database cannot read RAR files (the 'unrar' library is not installed). "

@@ -1789,3 +1789,19 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:l10n_ar_tax.res_config_settings_view_form
 msgid "⇒ Verify ARBA Key"
 msgstr "⇒ Verificar Clave ARBA"
+
+#. module: l10n_ar_tax
+#. odoo-python
+#: code:addons/l10n_ar_tax/wizard/l10n_ar_perceptions_confirm.py:0
+msgid "Confirm perceptions"
+msgstr "Confirmar percepciones"
+
+#. module: l10n_ar_tax
+#: model_terms:ir.ui.view,arch_db:l10n_ar_tax.l10n_ar_perceptions_confirm_view_form
+msgid "Confirm anyway"
+msgstr "Confirmar igual"
+
+#. module: l10n_ar_tax
+#: model_terms:ir.ui.view,arch_db:l10n_ar_tax.l10n_ar_perceptions_confirm_view_form
+msgid "Cancel"
+msgstr "Cancelar"

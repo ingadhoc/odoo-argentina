@@ -14,7 +14,6 @@ class TestPadronCleanupCron(common.TransactionCase):
         cls.padron_model = cls.env["res.company.jurisdiction.padron"]
         cls.state_arba = cls.env.ref("base.state_ar_b")
         cls.state_santa_fe = cls.env.ref("base.state_ar_s")
-        cls.company = cls.env.company
         cls.dummy_file = base64.b64encode(b"dummy padron").decode()
 
     def _create_padron(self, state, to_date):
@@ -29,11 +28,10 @@ class TestPadronCleanupCron(common.TransactionCase):
 
         return self.padron_model.create(
             {
-                "company_id": self.company.id,
                 "state_id": state.id,
                 "file_padron": file_padron,
                 "filename": filename,
-                "l10n_ar_padron_from_date": to_date + relativedelta(days=-30),
+                "l10n_ar_padron_from_date": to_date + relativedelta(days=-1),
                 "l10n_ar_padron_to_date": to_date,
             }
         )

@@ -429,12 +429,14 @@ class AccountFiscalPositionL10nArTax(models.Model):
         :param state_id: ID del estado/jurisdicción
         :param date: Fecha para validar vigencia del padrón
         :return: Registro de res.company.jurisdiction.padron o recordset vacío
+
+        El padrón es el mismo para todos los contribuyentes: se carga una sola vez por
+        jurisdicción y período y lo usan todas las compañías, sea cual sea su CUIT.
         """
         self.ensure_one()
-        res = self.env["res.company.jurisdiction.padron"].search(
+        return self.env["res.company.jurisdiction.padron"].search(
             [
                 ("state_id", "in", state_id.ids),
-                ("company_id", "=", self.fiscal_position_id.company_id.id),
                 "|",
                 ("l10n_ar_padron_from_date", "=", False),
                 ("l10n_ar_padron_from_date", "<=", date),
@@ -442,9 +444,9 @@ class AccountFiscalPositionL10nArTax(models.Model):
                 ("l10n_ar_padron_to_date", "=", False),
                 ("l10n_ar_padron_to_date", ">=", date),
             ],
+            order="l10n_ar_padron_from_date desc, id desc",
             limit=1,
         )
-        return res
 
     def _get_padron_configs(self):
         """Jurisdicciones que publican padrón de alícuotas en archivo, y cómo se lee ese
@@ -583,7 +585,7 @@ class AccountFiscalPositionL10nArTax(models.Model):
     def _no_padron_uploaded_error(self, date, to_date):
         return UserError(
             _(
-                "No padron uploaded for the indicated date %s to %s. You must upload it in 'Accounting / Configuration / AFIP / Tax Rate Padron by Company' or manually enter the tax rate on the contact for the current period."
+                "No padron uploaded for the indicated date %s to %s. You must upload it in 'Accounting / Configuration / AFIP / Tax Rate Padron' or manually enter the tax rate on the contact for the current period."
             )
             % (date, to_date)
         )

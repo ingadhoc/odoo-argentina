@@ -9,6 +9,7 @@ import zipfile
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import format_date
 
 _logger = logging.getLogger(__name__)
 
@@ -37,11 +38,6 @@ class ResCompanyJurisdictionPadron(models.Model):
     _name = "res.company.jurisdiction.padron"
     _description = "res.company.jurisdiction.padron"
 
-    company_id = fields.Many2one(
-        "res.company",
-        required=True,
-        default=lambda self: self.env.company,
-    )
     state_id = fields.Many2one("res.country.state", string="Jurisdiction", domain="[('country_id.code', '=', 'AR')]")
     file_padron = fields.Binary(
         "File",
@@ -96,18 +92,48 @@ class ResCompanyJurisdictionPadron(models.Model):
                     )
                 )
 
-    @api.depends("company_id", "state_id")
-    def name_get(self):
-        res = []
-        for padron in self:
-            name = "%s: %s" % (padron.company_id.name, padron.state_id.name)
-            res += [(padron.id, name)]
+    @api.constrains("state_id", "l10n_ar_padron_from_date", "l10n_ar_padron_to_date")
+    def _check_padron_overlap(self):
+        # Not an SQL constraint: padrones loaded per company before may already overlap.
+        for rec in self:
+            overlap = self.search(
+                [
+                    ("id", "!=", rec.id),
+                    ("state_id", "=", rec.state_id.id),
+                    ("l10n_ar_padron_from_date", "<=", rec.l10n_ar_padron_to_date),
+                    ("l10n_ar_padron_to_date", ">=", rec.l10n_ar_padron_from_date),
+                ],
+                limit=1,
+            )
+            if overlap:
+                raise ValidationError(
+                    self.env._(
+                        "There is already a padron for that jurisdiction and period: %s. It is used by every company.",
+                        overlap.display_name,
+                    )
+                )
+
+    def write(self, vals):
+        old_dirs = {rec: rec._get_padron_tmp_dir() for rec in self}
+        res = super().write(vals)
+        for rec, old_dir in old_dirs.items():
+            if rec._get_padron_tmp_dir() != old_dir:
+                shutil.rmtree(old_dir, ignore_errors=True)
         return res
 
-    def _get_padron_store_path(self):
-        """Return the filestore path of file_padron, or False if it is not stored as a file."""
+    @api.depends("state_id", "l10n_ar_padron_from_date", "l10n_ar_padron_to_date")
+    @api.depends_context("lang")
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = "%s: %s - %s" % (
+                rec.state_id.name or "",
+                format_date(self.env, rec.l10n_ar_padron_from_date),
+                format_date(self.env, rec.l10n_ar_padron_to_date),
+            )
+
+    def _get_padron_attachment(self):
         self.ensure_one()
-        attachment = (
+        return (
             self.env["ir.attachment"]
             .sudo()
             .search(
@@ -115,6 +141,10 @@ class ResCompanyJurisdictionPadron(models.Model):
                 limit=1,
             )
         )
+
+    def _get_padron_store_path(self):
+        """Return the filestore path of file_padron, or False if it is not stored as a file."""
+        attachment = self._get_padron_attachment()
         if not attachment.store_fname:
             return False
         path = attachment._full_path(attachment.store_fname)
@@ -453,12 +483,18 @@ class ResCompanyJurisdictionPadron(models.Model):
         return False
 
     def _get_padron_tmp_dir(self):
-        # Dir por padron+periodo: no mezcla archivos de otro mes.
+        # Dir por padron+periodo+contenido: no mezcla archivos de otro mes ni usa el anterior si se reemplaza.
         self.ensure_one()
         return os.path.join(
             PADRON_TMP_ROOT,
             self.env.cr.dbname,
-            "%s_%s_%s" % (self.id, self.l10n_ar_padron_from_date, self.l10n_ar_padron_to_date),
+            "%s_%s_%s_%s"
+            % (
+                self.id,
+                self.l10n_ar_padron_from_date,
+                self.l10n_ar_padron_to_date,
+                self._get_padron_attachment().checksum,
+            ),
         )
 
     def _ensure_padron_file_extracted(self):

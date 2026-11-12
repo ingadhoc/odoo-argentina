@@ -1805,3 +1805,15 @@ msgstr "Confirmar igual"
 #: model_terms:ir.ui.view,arch_db:l10n_ar_tax.l10n_ar_perceptions_confirm_view_form
 msgid "Cancel"
 msgstr "Cancelar"
+
+#. module: l10n_ar_tax
+#. odoo-python
+#: code:addons/l10n_ar_tax/models/res_partner.py:0
+msgid ""
+"You can't change the identification number of %(partners)s because it has "
+"tax aliquots for the current number. Delete its aliquots first and then "
+"change the number."
+msgstr ""
+"No puede cambiar el número de identificación de %(partners)s porque tiene "
+"alícuotas cargadas para el número actual. Primero elimine sus alícuotas y "
+"luego cambie el número."

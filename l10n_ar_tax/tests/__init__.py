@@ -33,3 +33,4 @@ from . import test_withholding_redraft
 from . import test_withholding_manual_amount
 from . import test_foreign_currency_rounding
 from . import test_invoice_tax_selection
+from . import test_partner_vat_change

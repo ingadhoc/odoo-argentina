@@ -15,6 +15,7 @@ Implements automatic calculation of Argentine withholdings (retenciones) and per
 - Santa Fe withholding base per taxpayer regime: Multilateral Agreement withholds on the total.
 - Same-period base accumulation for taxes like Ganancias with minimum thresholds.
 - Integration with `account_payment_pro` tri-currency model.
+- The identification number of a contact with tax aliquots (padron, web service or manual, any jurisdiction) cannot be changed: those aliquots belong to the old number. Delete them first, even in the same save, and they are computed again for the new number. A format change with the same digits (e.g. with dashes) is allowed.
 
 ## Dependencies
 

@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 from odoo import Command, fields
+from odoo.addons.l10n_ar_tax.models.res_company import ResCompany
 from odoo.addons.l10n_ar_withholding.tests.test_withholding_ar_ri import TestArWithholdingArRi
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -89,7 +90,8 @@ class TestPerceptionsHooks(TestArWithholdingArRi):
         self.assertNotIn(self.perc_caba, taxes)
 
     def test_can_load_test_data_by_default(self):
-        self.assertTrue(self.env.company._l10n_ar_can_load_test_data())
+        # Call the base implementation: another module may override the hook in the database
+        self.assertTrue(ResCompany._l10n_ar_can_load_test_data(self.env.company))
 
     def test_action_post_without_messages_posts(self):
         invoice = self._create_invoice()

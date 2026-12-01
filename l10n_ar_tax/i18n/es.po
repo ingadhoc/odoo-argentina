@@ -1,19 +1,49 @@
 # Translation of Odoo Server.
 # This file contains the translation of the following modules:
 # 	* l10n_ar_tax
+<<<<<<< 8bae77e0e3095f998009690abf710afafa12ff00
 #
+||||||| a73573e80bf2de37c2a9b4e6fbbec2ab2cd103e1
+# 
+# Translators:
+# Camila Vives, 2025
+# Mariana Torres <mt@adhoc.com.ar>, 2025
+# Juan José Scarafía <scarafia.juanjose@gmail.com>, 2025
+# 
+=======
+#
+# Translators:
+# Camila Vives, 2025
+# Mariana Torres <mt@adhoc.com.ar>, 2025
+# Juan José Scarafía <scarafia.juanjose@gmail.com>, 2025
+#
+>>>>>>> 38c0b221fd38484f7c98cd0502d584839e5280a6
 msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
+<<<<<<< 8bae77e0e3095f998009690abf710afafa12ff00
 "POT-Creation-Date: 2026-10-15 18:24+0000\n"
 "PO-Revision-Date: 2026-05-27 19:27+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: \n"
+||||||| a73573e80bf2de37c2a9b4e6fbbec2ab2cd103e1
+"POT-Creation-Date: 2025-07-03 05:05+0000\n"
+"PO-Revision-Date: 2024-12-05 18:38+0000\n"
+"Last-Translator: Juan José Scarafía <scarafia.juanjose@gmail.com>, 2025\n"
+"Language-Team: Spanish (https://app.transifex.com/adhoc/teams/46451/es/)\n"
+=======
+"POT-Creation-Date: 2025-07-03 05:05+0000\n"
+"PO-Revision-Date: 2024-12-05 18:38+0000\n"
+"Last-Translator: Juan José Scarafía <scarafia.juanjose@gmail.com>, 2025\n"
+"Language-Team: Spanish (https://app.transifex.com/adhoc/teams/46451/es/)\n"
+"Language: es\n"
+>>>>>>> 38c0b221fd38484f7c98cd0502d584839e5280a6
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
+<<<<<<< 8bae77e0e3095f998009690abf710afafa12ff00
 "Plural-Forms: \n"
 
 #. module: l10n_ar_tax
@@ -26,6 +56,12 @@ msgstr "%s | CUIT %s no presente en el padrón ARBA"
 #: model_terms:ir.ui.view,arch_db:l10n_ar_tax.arba_alicout_query
 msgid "&lt;?xml version = \"1.0\" encoding = \"utf-8\"?&gt;"
 msgstr ""
+||||||| a73573e80bf2de37c2a9b4e6fbbec2ab2cd103e1
+"Language: es\n"
+"Plural-Forms: nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+=======
+"Plural-Forms: nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+>>>>>>> 38c0b221fd38484f7c98cd0502d584839e5280a6
 
 #. module: l10n_ar_tax
 #: model:ir.actions.report,print_report_name:l10n_ar_tax.action_report_withholding_certificate
@@ -1689,9 +1725,50 @@ msgid "res.company.jurisdiction.padron"
 msgstr ""
 
 #. module: l10n_ar_tax
+<<<<<<< 8bae77e0e3095f998009690abf710afafa12ff00
+||||||| a73573e80bf2de37c2a9b4e6fbbec2ab2cd103e1
+#. odoo-python
+#: code:addons/l10n_ar_tax/models/res_company_jurisdiction_padron.py:0
+msgid "Only compressed ZIP files are allowed for Santa Fe."
+msgstr "Solo se permiten archivos ZIP comprimidos para Santa Fe."
+
+#. module: l10n_ar_tax
+#. odoo-python
+#: code:addons/l10n_ar_tax/models/res_company_jurisdiction_padron.py:0
+msgid "Verifies the CIT key against the ARBA production server."
+msgstr "Verifica la clave CIT contra el servidor de producción de ARBA."
+
+#. module: l10n_ar_tax
+=======
+#. odoo-python
+#: code:addons/l10n_ar_tax/models/res_company_jurisdiction_padron.py:0
+msgid "Only compressed ZIP files are allowed for Santa Fe."
+msgstr "Solo se permiten archivos ZIP comprimidos para Santa Fe."
+
+#. module: l10n_ar_tax
+#. odoo-python
+#: code:addons/l10n_ar_tax/models/res_company_jurisdiction_padron.py:0
+msgid "Verifies the CIT key against the ARBA production server."
+msgstr "Verifica la clave CIT contra el servidor de producción de ARBA."
+
+#. module: l10n_ar_tax
+#. odoo-python
+#: code:addons/l10n_ar_tax/models/res_partner.py:0
+msgid ""
+"You can't change the identification number of %(partners)s because it has "
+"tax aliquots for the current number. Delete its aliquots first and then "
+"change the number."
+msgstr ""
+"No puede cambiar el número de identificación de %(partners)s porque tiene "
+"alícuotas cargadas para el número actual. Primero elimine sus alícuotas y "
+"luego cambie el número."
+
+#. module: l10n_ar_tax
+>>>>>>> 38c0b221fd38484f7c98cd0502d584839e5280a6
 #: model_terms:ir.ui.view,arch_db:l10n_ar_tax.res_config_settings_view_form
 msgid "⇒ Verify ARBA Key"
 msgstr "⇒ Verificar Clave ARBA"
+<<<<<<< 8bae77e0e3095f998009690abf710afafa12ff00
 
 #~ msgid "Missing ADHOC credential configuration for AGIP tax rate queries"
 #~ msgstr ""
@@ -1739,3 +1816,28 @@ msgstr "⇒ Verificar Clave ARBA"
 
 #~ msgid "Supplier:"
 #~ msgstr "Proveedor:"
+||||||| a73573e80bf2de37c2a9b4e6fbbec2ab2cd103e1
+=======
+
+#. module: l10n_ar_tax
+#. odoo-python
+#: code:addons/l10n_ar_tax/wizard/l10n_ar_perceptions_confirm.py:0
+msgid "Confirm perceptions"
+msgstr "Confirmar percepciones"
+
+#. module: l10n_ar_tax
+#. odoo-python
+#: code:addons/l10n_ar_tax/wizard/l10n_ar_perceptions_confirm.py:0
+msgid "This action is not allowed from the perceptions confirmation."
+msgstr "Esta acción no está permitida desde la confirmación de percepciones."
+
+#. module: l10n_ar_tax
+#: model_terms:ir.ui.view,arch_db:l10n_ar_tax.l10n_ar_perceptions_confirm_view_form
+msgid "Confirm anyway"
+msgstr "Confirmar igual"
+
+#. module: l10n_ar_tax
+#: model_terms:ir.ui.view,arch_db:l10n_ar_tax.l10n_ar_perceptions_confirm_view_form
+msgid "Cancel"
+msgstr "Cancelar"
+>>>>>>> 38c0b221fd38484f7c98cd0502d584839e5280a6

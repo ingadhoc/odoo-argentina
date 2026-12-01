@@ -9,7 +9,7 @@
             <xpath expr="//field[@name='l10n_ar_tax_ids']/list" position="inside">
                 <button name="action_edit_python_formula"
                         type="object"
-                        icon="fa-code"
+                        icon="code"
                         title="Edit Python Formula"
                         invisible="webservice != 'python_formula'"
                         class="btn-secondary"/>

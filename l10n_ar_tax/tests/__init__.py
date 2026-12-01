@@ -20,6 +20,14 @@ from . import test_payment_form_withholding_net
 from . import test_withholding_suffered_ledger
 from . import test_rentas_cordoba_ws_errors
 from . import test_withholding_certificates_mail
+<<<<<<< 8bae77e0e3095f998009690abf710afafa12ff00
 from . import test_payment_withholding_posted_recompute
 from . import test_withholding_fiscal_position_branches
 from . import test_payment_net_amount_checks_journal
+||||||| a73573e80bf2de37c2a9b4e6fbbec2ab2cd103e1
+from . import test_withholding_thresholds
+=======
+from . import test_withholding_thresholds
+from . import test_partner_vat_change
+from . import test_perceptions_hooks
+>>>>>>> 38c0b221fd38484f7c98cd0502d584839e5280a6

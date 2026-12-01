@@ -1222,6 +1222,12 @@ msgid "Confirm perceptions"
 msgstr "Confirmar percepciones"
 
 #. module: l10n_ar_tax
+#. odoo-python
+#: code:addons/l10n_ar_tax/wizard/l10n_ar_perceptions_confirm.py:0
+msgid "This action is not allowed from the perceptions confirmation."
+msgstr "Esta acción no está permitida desde la confirmación de percepciones."
+
+#. module: l10n_ar_tax
 #: model_terms:ir.ui.view,arch_db:l10n_ar_tax.l10n_ar_perceptions_confirm_view_form
 msgid "Confirm anyway"
 msgstr "Confirmar igual"

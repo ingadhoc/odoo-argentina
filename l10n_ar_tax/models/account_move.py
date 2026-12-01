@@ -53,7 +53,7 @@ class AccountMove(models.Model):
             for move in self.filtered(lambda x: x.move_type == "out_invoice" and x.fiscal_position_id):
                 messages += move.fiscal_position_id.with_context(
                     l10n_ar_delivery_partner_id=move.partner_shipping_id.id
-                )._l10n_ar_check_perceptions(move.partner_id, move.invoice_date or fields.Date.context_today(move))
+                )._l10n_ar_check_perceptions(move.partner_id, move.date)
             if messages and self.env["l10n_ar.perceptions.confirm"]._is_button_call():
                 return self.env["l10n_ar.perceptions.confirm"]._action_open(self, "action_post", messages)
         return super().action_post()

@@ -3,6 +3,7 @@
 # directory
 ##############################################################################
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 from odoo.http import request
 
 
@@ -17,6 +18,11 @@ class L10nArPerceptionsConfirm(models.TransientModel):
     res_model = fields.Char(required=True)
     res_ids = fields.Json(required=True)
     method = fields.Char(required=True)
+
+    @api.model
+    def _get_allowed_methods(self):
+        """Methods the wizard may run, by model. Modules that open it for another document extend it."""
+        return {"account.move": ("action_post",), "sale.order": ("action_confirm",)}
 
     @api.model
     def _is_button_call(self):
@@ -40,5 +46,7 @@ class L10nArPerceptionsConfirm(models.TransientModel):
 
     def action_confirm(self):
         self.ensure_one()
+        if self.method not in self._get_allowed_methods().get(self.res_model, ()):
+            raise UserError(self.env._("This action is not allowed from the perceptions confirmation."))
         records = self.env[self.res_model].browse(self.res_ids)
         return getattr(records.with_context(l10n_ar_perceptions_confirmed=True), self.method)()

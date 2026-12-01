@@ -48,12 +48,12 @@ class TestPythonFormula(TestArCommon):
         )
         cleaning = cls.env["res.partner.industry"].create({"name": "Limpieza"})
         Partner = cls.env["res.partner"]
-        cls.employer = Partner.create({"name": "Employer", "is_company": True, "empleador_padron": True})
-        cls.other_employer = Partner.create({"name": "Other employer", "is_company": True, "empleador_padron": True})
+        cls.employer = Partner.create({"name": "Employer", "empleador_padron": True})
+        cls.other_employer = Partner.create({"name": "Other employer", "empleador_padron": True})
         cls.cleaning_employer = Partner.create(
-            {"name": "Cleaning employer", "is_company": True, "empleador_padron": True, "industry_id": cleaning.id}
+            {"name": "Cleaning employer", "empleador_padron": True, "industry_id": cleaning.id}
         )
-        cls.not_employer = Partner.create({"name": "Not employer", "is_company": True})
+        cls.not_employer = Partner.create({"name": "Not employer"})
         cls.date = fields.Date.from_string("2026-11-15")
 
     def _withholdings(self, partner):
@@ -63,14 +63,14 @@ class TestPythonFormula(TestArCommon):
         with self.subTest("an employer is withheld 1%"):
             tax = self._withholdings(self.employer)
             self.assertEqual(len(tax), 1)
-            self.assertEqual(tax.amount, 1.0)
+            self.assertEqual(tax.amount, -1.0)  # withholdings store a negative rate
             self.assertEqual(tax.tax_group_id, self.suss_tax.tax_group_id)
             self.assertNotEqual(tax, self.suss_tax)
 
         with self.subTest("a cleaning employer is withheld 6%"):
             cleaning_tax = self._withholdings(self.cleaning_employer)
             self.assertEqual(len(cleaning_tax), 1)
-            self.assertEqual(cleaning_tax.amount, 6.0)
+            self.assertEqual(cleaning_tax.amount, -6.0)
             self.assertNotEqual(cleaning_tax, tax)
 
         with self.subTest("a partner that is not an employer is not withheld"):
@@ -93,7 +93,7 @@ class TestPythonFormula(TestArCommon):
             )
             add_taxes = self.fiscal_position._l10n_ar_add_taxes
             self.assertEqual(
-                add_taxes(self.not_employer, self.company_ri, self.date, "withholding", payment=payment).amount, 3.0
+                add_taxes(self.not_employer, self.company_ri, self.date, "withholding", payment=payment).amount, -3.0
             )
             self.assertFalse(add_taxes(self.not_employer, self.company_ri, self.date, "withholding"))
 

@@ -18,3 +18,10 @@ class AccountMoveLine(models.Model):
                 if res[key]:
                     res[key] *= -1
         return res
+
+    def _l10n_ar_get_section_subtotal(self):
+        """Amount to print on a section line: the sum of the amounts printed on its product lines, so it
+        includes VAT when the invoice does not detail it."""
+        self.ensure_one()
+        lines = self._get_section_lines().filtered(lambda line: line.display_type == "product")
+        return sum(line._l10n_ar_prices_and_taxes()["price_subtotal"] for line in lines)

@@ -47,6 +47,9 @@
     </template>
 
     <template id="report_invoice_document" inherit_id="l10n_ar.report_invoice_document">
+        <xpath expr="//t[@t-set='section_subtotal']" position="attributes">
+            <attribute name="t-value">line._l10n_ar_get_section_subtotal() if o.company_price_include == 'tax_excluded' else line.get_section_total()</attribute>
+        </xpath>
         <t t-if="o.ref" position="after">
             <t t-if="o._fields.get('purchase_order_number') and o.purchase_order_number">
                 <br/><strong>PO Number:</strong>

@@ -196,7 +196,7 @@ class AccountPaymentWithholdingLine(models.Model):
             base_in_c *= tax.ratio / 100
         return base_in_c
 
-    @api.depends("base_amount", "l10n_ar_base_amount", "tax_id")
+    @api.depends("base_amount", "l10n_ar_base_amount", "tax_id", "payment_id.partner_id")
     def _compute_amount(self):
         computable = self._l10n_ar_get_computable_withholdings()
         typed_in_ars = self._l10n_ar_get_typed_in_ars() - computable
@@ -238,8 +238,20 @@ class AccountPaymentWithholdingLine(models.Model):
         ref = False
 
         if tax.l10n_ar_withholding_tax_type in EARNINGS_TAX_TYPES:
-            accumulation = self.payment_id.partner_id._l10n_ar_get_period_accumulation(
-                tax=tax, date=self.comodel_date, exclude_payment=self.payment_id._origin
+            # The payment dialog has no partner field: an unsaved payment takes it from the
+            # default of the action that opened it, so read it there when the record does not
+            # carry it yet, and keep the accumulation of the period the real one.
+            partner = self.payment_id.partner_id or self.env["res.partner"].browse(
+                self.env.context.get("default_partner_id")
+            )
+            # _l10n_ar_get_period_accumulation expects a single partner. With none at all there
+            # is nobody to accumulate from, which is the only case where zero is the answer.
+            accumulation = (
+                partner._l10n_ar_get_period_accumulation(
+                    tax=tax, date=self.comodel_date, exclude_payment=self.payment_id._origin
+                )
+                if partner
+                else {"base": 0.0, "withheld": 0.0}
             )
             same_period_base, same_period_withheld = accumulation["base"], accumulation["withheld"]
             net_amount = max(0, base_amount + same_period_base - tax.l10n_ar_non_taxable_amount)

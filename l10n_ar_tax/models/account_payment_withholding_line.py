@@ -27,6 +27,29 @@ class AccountPaymentWithholdingLine(models.Model):
         store=True,
         readonly=False,
     )
+    l10n_ar_computed_amount = fields.Monetary(
+        string="Computed Amount",
+        currency_field="comodel_currency_id",
+        help="The last amount the computation left on the line. A different one is the amount the user typed, "
+        "and the line keeps it. Same idea as technical_price_unit on a sale order line.",
+    )
+
+    @api.onchange("tax_id")
+    def _onchange_l10n_ar_tax_id_recomputes_amount(self):
+        """Choosing another tax asks for its own computation, so the amount of the previous one stops being the
+        one the user typed. The computation already ran with the old reference, so it runs again with the new
+        one."""
+        self.l10n_ar_computed_amount = self.amount
+        self._compute_amount()
+
+    def _add_precomputed_values(self, vals_list):
+        """A line created without an amount of its own is not one the user typed: the reference starts where the
+        precomputation left the amount, so the computation still owns it. Same as a sale order line does with
+        technical_price_unit."""
+        super()._add_precomputed_values(vals_list)
+        for vals in vals_list:
+            if "amount" in vals and "l10n_ar_computed_amount" not in vals:
+                vals["l10n_ar_computed_amount"] = vals["amount"]
 
     def _l10n_ar_get_computable_withholdings(self):
         """Lines whose base and amount we compute: supplier withholdings of a draft payment pro payment.
@@ -199,12 +222,21 @@ class AccountPaymentWithholdingLine(models.Model):
     @api.depends("base_amount", "l10n_ar_base_amount", "tax_id", "payment_id.partner_id")
     def _compute_amount(self):
         computable = self._l10n_ar_get_computable_withholdings()
+        # an amount that no longer matches the one the computation left is the one the user typed: it is theirs
+        manual = computable.filtered(
+            lambda x: x.comodel_currency_id.compare_amounts(x.amount, x.l10n_ar_computed_amount)
+        )
+        computable -= manual
+        # a manual line of a payment in another currency stays typed in ARS: there the ARS amount is the one
+        # the certificate says, and the payment currency follows it
         typed_in_ars = self._l10n_ar_get_typed_in_ars() - computable
         others = self - computable - typed_in_ars
         # a suffered line keeps the typed amount; only a line created with a base and no amount gets it computed
-        typed = others._l10n_ar_get_suffered().filtered(lambda x: not x.comodel_currency_id.is_zero(x.amount))
+        typed = manual | others._l10n_ar_get_suffered().filtered(lambda x: not x.comodel_currency_id.is_zero(x.amount))
         for line in typed:
             line.amount = line.amount
+        # the formula of the computation no longer explains an amount the user typed
+        manual.ref = False
         super(AccountPaymentWithholdingLine, others - typed)._compute_amount()
         for line in others._l10n_ar_get_reconvertible():
             line.l10n_ar_amount = line._l10n_ar_to_company_currency(line.amount)
@@ -215,12 +247,13 @@ class AccountPaymentWithholdingLine(models.Model):
             line.amount = line.comodel_currency_id.round(line.l10n_ar_amount * line._l10n_ar_get_company_to_line_rate())
         for line in computable:
             if not line.tax_id:
-                line.amount = line.l10n_ar_amount = 0.0
+                line.amount = line.l10n_ar_amount = line.l10n_ar_computed_amount = 0.0
                 line.ref = False
                 continue
             amount_in_c, ref = line._l10n_ar_compute_withholding()
             line.l10n_ar_amount = line.comodel_company_currency_id.round(amount_in_c)
             line.amount = line.comodel_currency_id.round(line.l10n_ar_amount * line._l10n_ar_get_company_to_line_rate())
+            line.l10n_ar_computed_amount = line.amount
             line.ref = ref
 
     def _l10n_ar_compute_withholding(self):

@@ -406,3 +406,17 @@ class TestPaymentWithholdingMultimoneda(TestArCommon):
         self.assertEqual(line._get_company_currency_amounts(), {"base_amount": 120_000, "amount": 3_601})
         wth = payment.move_id.line_ids.filtered(lambda x: x.tax_line_id == tax_sale)
         self.assertAlmostEqual(wth.balance, 3_601, places=2)
+
+    def test_typed_ars_amount_is_kept(self):
+        """R.2 with the amount typed in the ARS column: the line keeps it, and the payment currency follows it.
+
+        The user types the withholding in ARS, as the certificate says, and the computation of the base must not
+        replace it when the fields of the payment settle.
+        """
+        payment = self._create_payment(self.bank_usd, self._create_invoice(1_000, self.usd))
+        with Form(payment) as form:
+            with form.withholding_line_ids.edit(0) as line:
+                line.l10n_ar_amount = 50_000.0
+        line = payment.withholding_line_ids
+        self.assertAlmostEqual(line.l10n_ar_amount, 50_000.0, places=2)
+        self.assertAlmostEqual(line.amount, 50_000.0 / 1_200, places=2)

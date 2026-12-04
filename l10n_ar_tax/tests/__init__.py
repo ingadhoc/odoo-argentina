@@ -11,3 +11,4 @@ from . import test_withholding_certificates_mail
 from . import test_withholding_thresholds
 from . import test_partner_vat_change
 from . import test_perceptions_hooks
+from . import test_foreign_currency_rounding

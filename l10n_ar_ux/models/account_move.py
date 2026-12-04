@@ -4,10 +4,12 @@
 ##############################################################################
 import copy
 import re
+from contextlib import nullcontext
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Domain
+from odoo.tools import float_compare
 
 
 class AccountMove(models.Model):
@@ -131,6 +133,20 @@ class AccountMove(models.Model):
                 and x.is_invoice()
             )
         )
+        # Load the date first, as core does, so that what depends on it (rate, perceptions) is
+        # recomputed before the rounding and does not overwrite it
+        for move in ar_invoices.filtered(
+            lambda x: x.state == "draft" and not x.invoice_date and x.is_sale_document(include_receipts=True)
+        ):
+            is_manual_rate = float_compare(
+                move.invoice_currency_rate,
+                move._get_expected_currency_rate_at(move._get_default_currency_rate_date()),
+                precision_digits=9,
+            )
+            with self.env.protecting(
+                [self._fields["invoice_currency_rate"]], move
+            ) if is_manual_rate else nullcontext():
+                move.invoice_date = fields.Date.context_today(self)
         ar_invoice_line_ids = ar_invoices.mapped("invoice_line_ids").ids
 
         for line in ar_invoices.mapped("line_ids").filtered(

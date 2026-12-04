@@ -39,14 +39,14 @@ msgstr "<span> en </span>"
 #. module: l10n_ar_ux
 #: model_terms:ir.ui.view,arch_db:l10n_ar_ux.view_move_form
 msgid "<span>Please configure the ARCA Responsibility of</span>"
-msgstr ""
+msgstr "<span>Configure la responsabilidad de ARCA de</span>"
 
 #. module: l10n_ar_ux
 #: model_terms:ir.ui.view,arch_db:l10n_ar_ux.view_move_form
 msgid ""
 "<span>in order to continue. It is saved on the contact, not on this invoice."
 "</span>"
-msgstr ""
+msgstr "<span>para continuar. Se guarda en el contacto, no en esta factura.</span>"
 
 #. module: l10n_ar_ux
 #: model_terms:ir.ui.view,arch_db:l10n_ar_ux.document_tax_totals_company_currency_template
@@ -63,13 +63,13 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_ar_ux.field_account_move__l10n_ar_ux_partner_responsibility_id
 #: model:ir.model.fields,field_description:l10n_ar_ux.field_l10n_ar_ux_partner_responsibility__responsibility_id
 msgid "ARCA Responsibility"
-msgstr ""
+msgstr "Responsabilidad de ARCA"
 
 #. module: l10n_ar_ux
 #: model:ir.model.fields,field_description:l10n_ar_ux.field_res_partner__l10n_ar_afip_responsibility_type_id
 #: model:ir.model.fields,field_description:l10n_ar_ux.field_res_users__l10n_ar_afip_responsibility_type_id
 msgid "ARCA Responsibility Type"
-msgstr ""
+msgstr "Tipo de responsabilidad de ARCA"
 
 #. module: l10n_ar_ux
 #: model:ir.actions.act_window,name:l10n_ar_ux.act_afip_concept
@@ -260,7 +260,7 @@ msgid ""
 "Defined by ARCA to identify the type of responsibilities that a person or a "
 "legal entity could have and that impacts in the type of operations and "
 "requirements they need."
-msgstr ""
+msgstr "Definida por ARCA para identificar los tipos de responsabilidades que puede tener una persona humana o una persona jurídica, lo cual impacta en el tipo de operaciones y requisitos que debe cumplir."
 
 #. module: l10n_ar_ux
 #: model:ir.model.fields,field_description:l10n_ar_ux.field_account_journal__l10n_ar_afip_pos_partner_id
@@ -270,7 +270,7 @@ msgstr "Dirección PdV AFIP"
 #. module: l10n_ar_ux
 #: model_terms:ir.ui.view,arch_db:l10n_ar_ux.l10n_ar_ux_partner_responsibility_form
 msgid "Discard"
-msgstr ""
+msgstr "Descartar"
 
 #. module: l10n_ar_ux
 #: model:ir.model.fields,field_description:l10n_ar_ux.field_account_journal__discriminate_taxes
@@ -436,7 +436,7 @@ msgstr ""
 #. module: l10n_ar_ux
 #: model_terms:ir.ui.view,arch_db:l10n_ar_ux.l10n_ar_ux_partner_responsibility_form
 msgid "It is saved on the contact, not on this invoice."
-msgstr ""
+msgstr "Se guarda en el contacto, no en esta factura."
 
 #. module: l10n_ar_ux
 #: model:ir.model,name:l10n_ar_ux.model_account_journal
@@ -451,7 +451,7 @@ msgstr "Asiento contable"
 #. module: l10n_ar_ux
 #: model:ir.model,name:l10n_ar_ux.model_account_move_line
 msgid "Journal Item"
-msgstr ""
+msgstr "Apunte contable"
 
 #. module: l10n_ar_ux
 #. odoo-python
@@ -521,7 +521,7 @@ msgstr ""
 #. module: l10n_ar_ux
 #: model:ir.model.fields,field_description:l10n_ar_ux.field_l10n_ar_ux_partner_responsibility__move_id
 msgid "Move"
-msgstr ""
+msgstr "Movimiento"
 
 #. module: l10n_ar_ux
 #: model:ir.model.fields,field_description:l10n_ar_ux.field_afip_concept__name
@@ -607,23 +607,23 @@ msgstr ""
 #. module: l10n_ar_ux
 #: model_terms:ir.ui.view,arch_db:l10n_ar_ux.l10n_ar_ux_partner_responsibility_form
 msgid "Save"
-msgstr ""
+msgstr "Guardar"
 
 #. module: l10n_ar_ux
 #. odoo-python
 #: code:addons/l10n_ar_ux/models/account_move.py:0
 msgid "Set the ARCA Responsibility"
-msgstr ""
+msgstr "Configurar la responsabilidad de ARCA"
 
 #. module: l10n_ar_ux
 #: model:ir.model,name:l10n_ar_ux.model_l10n_ar_ux_partner_responsibility
 msgid "Set the ARCA Responsibility of a contact from an invoice"
-msgstr ""
+msgstr "Configurar la responsabilidad de ARCA de un contacto desde una factura"
 
 #. module: l10n_ar_ux
 #: model_terms:ir.ui.view,arch_db:l10n_ar_ux.view_move_form
 msgid "Set the responsibility"
-msgstr ""
+msgstr "Configurar la responsabilidad"
 
 #. module: l10n_ar_ux
 #: model:ir.model.fields.selection,name:l10n_ar_ux.selection__res_partner__integrante_soc_padron__s

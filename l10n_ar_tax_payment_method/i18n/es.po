@@ -4,17 +4,103 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0+e\n"
+"Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-07-14 15:38+0000\n"
-"PO-Revision-Date: 2026-07-14 15:38+0000\n"
+"POT-Creation-Date: 2026-12-07 18:12+0000\n"
+"PO-Revision-Date: 2026-12-07 18:12+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: \n"
+"Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == 0) ? 1 : 2);\n"
+
+#. module: l10n_ar_tax_payment_method
+#: model:ir.module.module,description:base.module_l10n_ar_tax_payment_method
+msgid ""
+".. |company| replace:: ADHOC SA\n"
+"\n"
+".. |company_logo| image:: https://raw.githubusercontent.com/ingadhoc/maintainer-tools/master/resources/adhoc-logo.png\n"
+"   :alt: ADHOC SA\n"
+"   :target: https://www.adhoc.com.ar\n"
+"\n"
+".. |icon| image:: https://raw.githubusercontent.com/ingadhoc/maintainer-tools/master/resources/adhoc-icon.png\n"
+"\n"
+".. image:: https://img.shields.io/badge/license-AGPL--3-blue.png\n"
+"   :target: https://www.gnu.org/licenses/agpl\n"
+"   :alt: License: AGPL-3\n"
+"\n"
+"==============================\n"
+"Withholdings by Payment Method\n"
+"==============================\n"
+"\n"
+"This module allows disabling the automatic withholdings computation of supplier payments at the outbound\n"
+"payment method level (e.g. credit card or petty cash payments):\n"
+"\n"
+"* Adds the **Apply Withholdings** field to the outbound payment methods of the journals. It is enabled by\n"
+"  default, and the install enables it on every existing outbound payment method.\n"
+"\n"
+"* When it is disabled, the withholding fiscal position of the draft payments that use that payment method is\n"
+"  forced to empty, so no withholdings are computed. The same applies to the Register Payment wizard, also in\n"
+"  manual fiscal position mode, and to the payments it creates.\n"
+"\n"
+"* A fiscal position set by hand, on create or write, cannot skip the restriction of the payment method.\n"
+"\n"
+"* Posted payments keep the fiscal position their withholdings were computed with.\n"
+"\n"
+"Installation\n"
+"============\n"
+"\n"
+"To install this module, you need to:\n"
+"\n"
+"#. Only need to install the module\n"
+"\n"
+"Configuration\n"
+"=============\n"
+"\n"
+"To configure this module, you need to:\n"
+"\n"
+"#. Go to the journal, *Outgoing Payments* tab.\n"
+"#. Show the optional column **Apply Withholdings** and disable it on the payment methods that must not\n"
+"   compute withholdings.\n"
+"\n"
+"Usage\n"
+"=====\n"
+"\n"
+".. image:: https://odoo-community.org/website/image/ir.attachment/5784_f2813bd/datas\n"
+"   :alt: Try me on Runbot\n"
+"   :target: http://runbot.adhoc.com.ar/\n"
+"\n"
+"Credits\n"
+"=======\n"
+"\n"
+"Images\n"
+"------\n"
+"\n"
+"* |company| |icon|\n"
+"\n"
+"Contributors\n"
+"------------\n"
+"\n"
+"Maintainer\n"
+"----------\n"
+"\n"
+"|company_logo|\n"
+"\n"
+"This module is maintained by the |company|.\n"
+"\n"
+"To contribute to this module, please visit https://www.adhoc.com.ar.\n"
+msgstr ""
+
+#. module: l10n_ar_tax_payment_method
+#: model:ir.module.module,summary:base.module_l10n_ar_tax_payment_method
+msgid ""
+"Allows disabling automatic withholdings computation at the outbound payment "
+"method level"
+msgstr ""
+"Permite desactivar el cálculo automático de retenciones a nivel del método "
+"de pago saliente"
 
 #. module: l10n_ar_tax_payment_method
 #: model:ir.model.fields,field_description:l10n_ar_tax_payment_method.field_account_payment_method_line__l10n_ar_apply_withholding
@@ -22,19 +108,18 @@ msgid "Apply Withholdings"
 msgstr "Aplicar retenciones"
 
 #. module: l10n_ar_tax_payment_method
-#: model:ir.model,name:l10n_ar_tax_payment_method.model_account_payment
-msgid "Payments"
-msgstr "Pagos"
+#: model:ir.model.fields,field_description:l10n_ar_tax_payment_method.field_account_payment__display_name
+#: model:ir.model.fields,field_description:l10n_ar_tax_payment_method.field_account_payment_method_line__display_name
+#: model:ir.model.fields,field_description:l10n_ar_tax_payment_method.field_account_payment_register__display_name
+msgid "Display Name"
+msgstr "Nombre para mostrar"
 
 #. module: l10n_ar_tax_payment_method
-#: model:ir.model,name:l10n_ar_tax_payment_method.model_account_payment_method_line
-msgid "Payment Methods"
-msgstr "Métodos de pago"
-
-#. module: l10n_ar_tax_payment_method
-#: model:ir.model,name:l10n_ar_tax_payment_method.model_account_payment_register
-msgid "Pay"
-msgstr "Pagar"
+#: model:ir.model.fields,field_description:l10n_ar_tax_payment_method.field_account_payment__id
+#: model:ir.model.fields,field_description:l10n_ar_tax_payment_method.field_account_payment_method_line__id
+#: model:ir.model.fields,field_description:l10n_ar_tax_payment_method.field_account_payment_register__id
+msgid "ID"
+msgstr "ID (identificación)"
 
 #. module: l10n_ar_tax_payment_method
 #: model:ir.model.fields,help:l10n_ar_tax_payment_method.field_account_payment_method_line__l10n_ar_apply_withholding
@@ -47,3 +132,23 @@ msgstr ""
 "retenciones de forma automática. Si está desactivado, se fuerza la posición "
 "fiscal a vacío para que no se calculen retenciones (ej. pagos con tarjeta de "
 "crédito o de caja chica)."
+
+#. module: l10n_ar_tax_payment_method
+#: model:ir.model,name:l10n_ar_tax_payment_method.model_account_payment_register
+msgid "Pay"
+msgstr "Pagar"
+
+#. module: l10n_ar_tax_payment_method
+#: model:ir.model,name:l10n_ar_tax_payment_method.model_account_payment
+msgid "Payment"
+msgstr "Pago"
+
+#. module: l10n_ar_tax_payment_method
+#: model:ir.model,name:l10n_ar_tax_payment_method.model_account_payment_method_line
+msgid "Payment Method Line"
+msgstr "Línea de método de pago"
+
+#. module: l10n_ar_tax_payment_method
+#: model:ir.module.module,shortdesc:base.module_l10n_ar_tax_payment_method
+msgid "Withholdings by Payment Method"
+msgstr "Retenciones por método de pago"

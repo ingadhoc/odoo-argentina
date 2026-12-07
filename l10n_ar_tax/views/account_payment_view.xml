@@ -4,7 +4,8 @@
     <record id="view_account_payment_form" model="ir.ui.view">
         <field name="name">account.payment.form.inherited</field>
         <field name="model">account.payment</field>
-        <field name="priority" eval="30"/>
+        <!-- after l10n_account_withholding_tax (30), which adds withhold: 19 databases get that view with a higher id -->
+        <field name="priority" eval="31"/>
         <field name="inherit_id" ref="account.view_account_payment_form" />
         <field name="arch" type="xml">
             <div name="to_pay_amount">

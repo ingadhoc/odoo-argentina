@@ -276,14 +276,7 @@ class TestApplyWithholdingByPaymentMethod(TestArCommon):
         self.assertEqual(payment.withholding_net_amount, invoice.amount_total)
 
     def test_method_without_withholdings_restores_amount(self):
-        # payment_account_id is not copied, and without it the payment stops being a payment pro one
-        no_withholding_pml = self.out_pml.copy(
-            {
-                "name": "No withholdings",
-                "l10n_ar_apply_withholding": False,
-                "payment_account_id": self.out_pml.payment_account_id.id,
-            }
-        )
+        no_withholding_pml = self.out_pml.copy({"name": "No withholdings", "l10n_ar_apply_withholding": False})
         invoice = self._vendor_invoice()
         payment = self._netted_draft(invoice)
         payment.payment_method_line_id = no_withholding_pml

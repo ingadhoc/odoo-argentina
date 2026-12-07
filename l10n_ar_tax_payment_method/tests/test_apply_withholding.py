@@ -25,18 +25,28 @@ class TestApplyWithholdingByPaymentMethod(TestArCommon):
                 "company_ids": [Command.set(cls.company.ids)],
             }
         )
+        # the withholding sequence comes from the tax group
+        tax_group = cls.env["account.tax.group"].create(
+            {
+                "name": "Ret Test PM",
+                "country_id": cls.env.ref("base.ar").id,
+                "company_id": cls.company.id,
+                "withholding_sequence_id": cls.env["ir.sequence"]
+                .create({"name": "Ret Test PM seq", "implementation": "standard", "padding": 4})
+                .id,
+            }
+        )
         cls.wth_tax = cls.env["account.tax"].create(
             {
                 "name": "Ret Test PM 3%",
-                "amount": 3.0,
+                "amount": -3.0,
                 "amount_type": "percent",
-                "type_tax_use": "none",
+                "type_tax_use": "purchase",
+                "is_withholding_tax": True,
+                "tax_group_id": tax_group.id,
                 "company_id": cls.company.id,
-                "l10n_ar_tax_type": "iibb_untaxed",
+                "l10n_ar_withholding_tax_type": "iibb_untaxed",
                 "l10n_ar_code": "RET_TEST_PM",
-                "l10n_ar_withholding_sequence_id": cls.env["ir.sequence"]
-                .create({"name": "Ret Test PM seq", "implementation": "standard", "padding": 4})
-                .id,
                 "invoice_repartition_line_ids": [
                     Command.create({"factor_percent": 100, "repartition_type": "base"}),
                     Command.create({"factor_percent": 100, "repartition_type": "tax", "account_id": wth_account.id}),
@@ -148,7 +158,7 @@ class TestApplyWithholdingByPaymentMethod(TestArCommon):
         self.out_pml.l10n_ar_apply_withholding = False
         payment = self._new_payment()
         self.assertFalse(payment.l10n_ar_fiscal_position_id)
-        self.assertFalse(payment.l10n_ar_withholding_line_ids)
+        self.assertFalse(payment.withholding_line_ids)
 
     def test_wizard_applies_withholding_when_flag_true(self):
         """account.payment.register: con el flag activo se resuelve la posición fiscal de retención."""
@@ -185,7 +195,7 @@ class TestApplyWithholdingByPaymentMethod(TestArCommon):
         # Escritura manual directa (no está en los depends del compute)
         payment.l10n_ar_fiscal_position_id = self.wth_fp
         self.assertFalse(payment.l10n_ar_fiscal_position_id)
-        self.assertFalse(payment.l10n_ar_withholding_line_ids)
+        self.assertFalse(payment.withholding_line_ids)
 
     def test_payment_create_with_fiscal_position_cannot_bypass_flag(self):
         """account.payment: pasar la posición fiscal directo en create tampoco saltea el flag."""
@@ -225,11 +235,11 @@ class TestApplyWithholdingByPaymentMethod(TestArCommon):
         wizard.l10n_ar_fiscal_position_id = self.wth_fp
         payments = wizard._create_payments()
         self.assertFalse(payments.l10n_ar_fiscal_position_id)
-        self.assertFalse(payments.l10n_ar_withholding_line_ids)
+        self.assertFalse(payments.withholding_line_ids)
 
     # ------------------------------------------------------------------
-    # Net amount: the form nets the amount with an onchange, so a saved
-    # draft that loses its withholdings on the server must get it back.
+    # Net amount: a saved draft that loses its withholdings on the server
+    # pays the whole debt again.
     # ------------------------------------------------------------------
 
     def _netted_draft(self, invoice):
@@ -246,10 +256,8 @@ class TestApplyWithholdingByPaymentMethod(TestArCommon):
                 ],
             }
         )
-        # what the form does when the withholdings show up
-        payment._onchange_withholdings()
-        self.assertTrue(payment.withholdings_amount)
-        self.assertLess(payment.amount, invoice.amount_total)
+        self.assertTrue(payment.withholding_amount)
+        self.assertLess(payment.withholding_net_amount, invoice.amount_total)
         return payment
 
     def test_flag_off_offers_no_fiscal_position(self):
@@ -264,22 +272,29 @@ class TestApplyWithholdingByPaymentMethod(TestArCommon):
         payment = self._netted_draft(invoice)
         self.out_pml.l10n_ar_apply_withholding = False
         self.assertFalse(payment.l10n_ar_fiscal_position_id)
-        self.assertFalse(payment.withholdings_amount)
-        self.assertEqual(payment.amount, invoice.amount_total)
+        self.assertFalse(payment.withholding_amount)
+        self.assertEqual(payment.withholding_net_amount, invoice.amount_total)
 
     def test_method_without_withholdings_restores_amount(self):
-        no_withholding_pml = self.out_pml.copy({"name": "No withholdings", "l10n_ar_apply_withholding": False})
+        # payment_account_id is not copied, and without it the payment stops being a payment pro one
+        no_withholding_pml = self.out_pml.copy(
+            {
+                "name": "No withholdings",
+                "l10n_ar_apply_withholding": False,
+                "payment_account_id": self.out_pml.payment_account_id.id,
+            }
+        )
         invoice = self._vendor_invoice()
         payment = self._netted_draft(invoice)
         payment.payment_method_line_id = no_withholding_pml
         self.assertFalse(payment.l10n_ar_fiscal_position_id)
-        self.assertEqual(payment.amount, invoice.amount_total)
+        self.assertEqual(payment.withholding_net_amount, invoice.amount_total)
 
     def test_flag_off_keeps_position_of_posted_payments(self):
         invoice = self._vendor_invoice()
         payment = self._netted_draft(invoice)
         payment.action_post()
-        withholdings = payment.withholdings_amount
+        withholdings = payment.withholding_amount
         self.out_pml.l10n_ar_apply_withholding = False
         self.assertEqual(payment.l10n_ar_fiscal_position_id, self.wth_fp)
-        self.assertEqual(payment.withholdings_amount, withholdings)
+        self.assertEqual(payment.withholding_amount, withholdings)

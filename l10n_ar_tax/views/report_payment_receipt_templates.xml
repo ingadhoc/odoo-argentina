@@ -156,19 +156,20 @@
 
     </template>
 
-    <!-- Optional: show reversal moves as sub-rows under their matched line.
-         Inactive by default; activate via Settings > Technical. -->
+    <!-- Optional: show the credit and debit notes reconciled with each matched line as sub-rows under it.
+         Inactive by default; activated from the accounting settings. The xmlid keeps its old name so the
+         activation survives the upgrade. -->
     <template id="report_payment_receipt_reversal_moves" active="False" inherit_id="l10n_ar_tax.report_payment_receipt_document">
         <xpath expr="//t[@name='reversal_move_lines']" position="replace">
-            <t t-foreach="line.move_id.reversal_move_ids" t-as="reversal_move_id">
-                <t t-set="imputed_amount" t-value="[item['amount'] for item in reversal_move_id.sudo()._get_all_reconciled_invoice_partials() if item['aml_id'] == line.id]"/>
+            <t t-foreach="line.sudo()._get_payment_receipt_notes(matched_lines.move_id)" t-as="note">
+                <t t-set="note_move" t-value="note[0]"/>
                 <tr style="page-break-inside: avoid">
-                    <td><span style="padding-left: 20px;">└</span> <span t-field='reversal_move_id.display_name'/></td>
+                    <td><span style="padding-left: 20px;">└</span> <span t-out="note_move._get_payment_receipt_voucher_name()"/></td>
                     <td class="text-center">
-                        <span class="text-nowrap" t-field="reversal_move_id.invoice_date"/>
+                        <span class="text-nowrap" t-field="note_move.invoice_date"/>
                     </td>
                     <td class="text-end o_price_total">
-                        <span class="text-nowrap" t-out="(o.partner_type == 'supplier' and 1.0 or -1.0) * sum(imputed_amount)" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/>
+                        <span class="text-nowrap" t-out="(o.payment_type == 'outbound' and -1.0 or 1.0) * note[1]" t-options='{"widget": "monetary", "display_currency": line.currency_id}'/>
                     </td>
                     <td class="text-end pe-2 o_price_total"/>
                 </tr>

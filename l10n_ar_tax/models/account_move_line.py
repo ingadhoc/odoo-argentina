@@ -17,6 +17,38 @@ class AccountMoveLine(models.Model):
             else:
                 rec.withholding_id = False
 
+    def _get_payment_receipt_notes(self, exclude_moves=None):
+        """Credit and debit notes reconciled with this line, for the receipt.
+
+        Returns a list of (move, amount) where amount is what the note settled of this line, in the line currency, with
+        the sign opposite to the line's. Payments, exchange difference entries and the notes of the exchange difference
+        wizard are not listed, and ``exclude_moves`` (the receipt rows) are skipped.
+        """
+        self.ensure_one()
+        exclude_moves = exclude_moves or self.env["account.move"]
+        amounts = {}
+        for partial in self.matched_debit_ids | self.matched_credit_ids:
+            if partial.debit_move_id == self:
+                move, amount = partial.credit_move_id.move_id, partial.debit_amount_currency
+            else:
+                move, amount = partial.debit_move_id.move_id, partial.credit_amount_currency
+            is_note = (
+                move.move_type in ("out_refund", "in_refund")
+                or move.l10n_latam_document_type_id.internal_type == "debit_note"
+            )
+            if is_note and move not in exclude_moves:
+                amounts[move] = amounts.get(move, 0.0) + amount
+        partial_model = self.env["account.partial.reconcile"].sudo()
+        # exchange_diff_invoice_id comes from account_multicurrency_ux, which is not a dependency
+        if amounts and "exchange_diff_invoice_id" in partial_model._fields:
+            wizard_notes = partial_model.search(
+                [("exchange_diff_invoice_id", "in", [move.id for move in amounts])]
+            ).exchange_diff_invoice_id
+            amounts = {move: amount for move, amount in amounts.items() if move not in wizard_notes}
+        sign = -1 if self.amount_currency > 0 else 1
+        notes = sorted(amounts, key=lambda m: (m.invoice_date or m.date, m.id))
+        return [(move, self.currency_id.round(sign * amounts[move])) for move in notes]
+
     def _get_computed_taxes(self):
         taxes = super()._get_computed_taxes()
         # heredamos este metodo y no map_tax de fiscal positions porque el metod map_tax recibe solo taxes y no sabe

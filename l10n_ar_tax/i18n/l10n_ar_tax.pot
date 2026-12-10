@@ -1382,12 +1382,7 @@ msgstr ""
 
 #. module: l10n_ar_tax
 #: model_terms:ir.ui.view,arch_db:l10n_ar_tax.res_config_settings_view_form
-msgid "Show reversal moves in receipts"
-msgstr ""
-
-#. module: l10n_ar_tax
-#: model_terms:ir.ui.view,arch_db:l10n_ar_tax.res_config_settings_view_form
-msgid "Shows debit and credit notes in payment receipts as separate moves."
+msgid "Show reconciled credit and debit notes in payment receipts"
 msgstr ""
 
 #. module: l10n_ar_tax
@@ -1523,6 +1518,13 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_ar_tax.field_account_tax__l10n_ar_tribute_afip_code
 #: model:ir.model.fields,field_description:l10n_ar_tax.field_account_tax_group__l10n_ar_tribute_afip_code
 msgid "Tribute ARCA Code"
+msgstr ""
+
+#. module: l10n_ar_tax
+#: model_terms:ir.ui.view,arch_db:l10n_ar_tax.res_config_settings_view_form
+msgid ""
+"Under each imputed voucher of the receipt, lists the credit and debit notes "
+"reconciled with it and the amount each one settled."
 msgstr ""
 
 #. module: l10n_ar_tax

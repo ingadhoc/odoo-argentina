@@ -216,8 +216,14 @@ msgstr "<span>Configure la responsabilidad de ARCA de</span>"
 msgid ""
 "<span>in order to continue. It is saved on the contact, not on this invoice."
 "</span>"
+<<<<<<< 825ce46fa7bd9dc09373b1700e073b1ed1208a68
 msgstr ""
 "<span>para continuar. Se guarda en el contacto, no en esta factura.</span>"
+||||||| 17ec14065391925dc1499187c7a179ce288d4381
+msgstr ""
+=======
+msgstr "<span>para continuar. Se guarda en el contacto, no en esta factura.</span>"
+>>>>>>> df3e15752f85835d56714d5a70bd88c933342fe6
 
 #. module: l10n_ar_ux
 #: model_terms:ir.ui.view,arch_db:l10n_ar_ux.document_tax_totals_company_currency_template
@@ -427,10 +433,16 @@ msgid ""
 "Defined by ARCA to identify the type of responsibilities that a person or a "
 "legal entity could have and that impacts in the type of operations and "
 "requirements they need."
+<<<<<<< 825ce46fa7bd9dc09373b1700e073b1ed1208a68
 msgstr ""
 "Definida por ARCA para identificar los tipos de responsabilidades que puede "
 "tener una persona humana o una persona jurídica, lo cual impacta en el tipo "
 "de operaciones y requisitos que debe cumplir."
+||||||| 17ec14065391925dc1499187c7a179ce288d4381
+msgstr ""
+=======
+msgstr "Definida por ARCA para identificar los tipos de responsabilidades que puede tener una persona humana o una persona jurídica, lo cual impacta en el tipo de operaciones y requisitos que debe cumplir."
+>>>>>>> df3e15752f85835d56714d5a70bd88c933342fe6
 
 #. module: l10n_ar_ux
 #: model:ir.model.fields,field_description:l10n_ar_ux.field_account_journal__l10n_ar_afip_pos_partner_id
@@ -612,6 +624,20 @@ msgid "Journal Entry"
 msgstr "Asiento contable"
 
 #. module: l10n_ar_ux
+<<<<<<< 825ce46fa7bd9dc09373b1700e073b1ed1208a68
+||||||| 17ec14065391925dc1499187c7a179ce288d4381
+#: model:ir.model,name:l10n_ar_ux.model_account_move_line
+msgid "Journal Item"
+msgstr ""
+
+#. module: l10n_ar_ux
+=======
+#: model:ir.model,name:l10n_ar_ux.model_account_move_line
+msgid "Journal Item"
+msgstr "Apunte contable"
+
+#. module: l10n_ar_ux
+>>>>>>> df3e15752f85835d56714d5a70bd88c933342fe6
 #. odoo-python
 #: code:addons/l10n_ar_ux/models/res_partner.py:0
 msgid ""
@@ -771,17 +797,35 @@ msgstr "Guardar"
 #. odoo-python
 #: code:addons/l10n_ar_ux/models/account_move.py:0
 msgid "Set the ARCA Responsibility"
+<<<<<<< 825ce46fa7bd9dc09373b1700e073b1ed1208a68
 msgstr "Definir la responsabilidad de ARCA"
+||||||| 17ec14065391925dc1499187c7a179ce288d4381
+msgstr ""
+=======
+msgstr "Configurar la responsabilidad de ARCA"
+>>>>>>> df3e15752f85835d56714d5a70bd88c933342fe6
 
 #. module: l10n_ar_ux
 #: model:ir.model,name:l10n_ar_ux.model_l10n_ar_ux_partner_responsibility
 msgid "Set the ARCA Responsibility of a contact from an invoice"
+<<<<<<< 825ce46fa7bd9dc09373b1700e073b1ed1208a68
 msgstr "Definir la responsabilidad de ARCA de un contacto desde una factura"
+||||||| 17ec14065391925dc1499187c7a179ce288d4381
+msgstr ""
+=======
+msgstr "Configurar la responsabilidad de ARCA de un contacto desde una factura"
+>>>>>>> df3e15752f85835d56714d5a70bd88c933342fe6
 
 #. module: l10n_ar_ux
 #: model_terms:ir.ui.view,arch_db:l10n_ar_ux.view_move_form
 msgid "Set the responsibility"
+<<<<<<< 825ce46fa7bd9dc09373b1700e073b1ed1208a68
 msgstr "Definir la responsabilidad"
+||||||| 17ec14065391925dc1499187c7a179ce288d4381
+msgstr ""
+=======
+msgstr "Configurar la responsabilidad"
+>>>>>>> df3e15752f85835d56714d5a70bd88c933342fe6
 
 #. module: l10n_ar_ux
 #: model:ir.model.fields.selection,name:l10n_ar_ux.selection__res_partner__integrante_soc_padron__s

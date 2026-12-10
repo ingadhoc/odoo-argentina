@@ -10,6 +10,23 @@
                     Esta utilizando la posición fiscal <field name="fiscal_position_id" widget="badge"/> que tiene impuestos de percepciones. Como las alicuotas podrían variar según la fecha del comprobante, cambiar la fecha o validar la factura re-computará los impuestos en todas las líneas de factura.
                 </div>
             </header>
+            <!-- invoice_tax_selection hides Argentine withholdings, applied on the payment -->
+            <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='tax_ids']" position="attributes">
+                <attribute name="context">{
+                    'append_fields': not parent.invoice_filter_type_domain and ['type_tax_use'],
+                    'active_test': True,
+                    'dynamic_fiscal_position_id': parent.fiscal_position_id,
+                    'invoice_tax_selection': True,
+                }</attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']/form//field[@name='tax_ids']" position="attributes">
+                <attribute name="context">{
+                    'append_fields': not parent.invoice_filter_type_domain and ['type_tax_use'],
+                    'active_test': True,
+                    'dynamic_fiscal_position_id': parent.fiscal_position_id,
+                    'invoice_tax_selection': True,
+                }</attribute>
+            </xpath>
         </field>
     </record>
 

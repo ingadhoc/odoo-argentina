@@ -29,6 +29,13 @@ class AccountTax(models.Model):
                 tax.withholding_sequence_id = False
 
     @api.model
+    def _search(self, domain, *args, **kwargs):
+        # Argentine withholdings are applied on the payment, never chosen on an invoice.
+        if self.env.context.get("invoice_tax_selection"):
+            domain = Domain(domain) & (Domain("is_withholding_tax", "=", False) | Domain("country_id.code", "!=", "AR"))
+        return super()._search(domain, *args, **kwargs)
+
+    @api.model
     @api.readonly
     def name_search(self, name="", domain=None, operator="ilike", limit=100):
         """En localización AR, cuando la Posición Fiscal activa **es de

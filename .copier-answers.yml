@@ -1,13 +1,16 @@
 # Do NOT update manually; changes here will be overwritten by Copier
-_commit: efa8eda
+_commit: 9029b15
 _src_path: https://github.com/ingadhoc/addons-repo-template.git
 description: 'ADHOC Odoo odoo-argentina Modules
 
 
     '
+gitignore_extra: []
 is_private: false
 name: ADHOC odoo-argentina
 odoo_version: 19.0
+pre_commit: true
 pre_commit_ignore: []
+repo_type: odoo
 slug: ''
 

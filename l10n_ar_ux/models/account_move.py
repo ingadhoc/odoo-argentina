@@ -11,6 +11,7 @@ from odoo.exceptions import UserError
 from odoo.fields import Domain
 from odoo.tools import float_compare
 
+# Esta es la modificacion que proviene de un ticket distinto
 
 class AccountMove(models.Model):
     _inherit = "account.move"

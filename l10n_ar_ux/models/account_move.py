@@ -11,7 +11,7 @@ from odoo.exceptions import UserError
 from odoo.fields import Domain
 from odoo.tools import float_compare
 
-
+# Esto es la segunda modificacion para el ejercicio
 class AccountMove(models.Model):
     _inherit = "account.move"
 

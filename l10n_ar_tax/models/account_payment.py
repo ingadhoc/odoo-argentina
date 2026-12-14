@@ -574,7 +574,16 @@ class AccountPayment(models.Model):
         # también dependan de partner_id, por ahora forzamos active_test=True para que aguas arriba todo se compute bien
         for rec in self.with_context(active_test=True):
             if not rec._l10n_ar_proposes_withholdings():
-                rec.withholding_line_ids = rec.withholding_line_ids
+                # a draft that leaves payment pro (method without outstanding account) has no entry for them
+                if (
+                    rec.state == "draft"
+                    and rec.partner_type == "supplier"
+                    and rec.country_code == "AR"
+                    and rec.company_id.use_payment_pro
+                ):
+                    rec.withholding_line_ids = [Command.clear()]
+                else:
+                    rec.withholding_line_ids = rec.withholding_line_ids
                 continue
             date = rec.date or fields.Date.context_today(rec)
             withholdings = [Command.clear()]

@@ -56,6 +56,7 @@
         "l10n_account_withholding_tax",
         "l10n_ar_withholding",
         "account_payment_pro",
+        "account_payment_pro_withholding",
         "l10n_latam_check",  # para reporte de pagos/recibos
     ],
     "installable": True,

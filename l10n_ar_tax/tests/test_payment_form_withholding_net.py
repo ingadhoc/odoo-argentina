@@ -291,6 +291,28 @@ class TestPaymentFormWithholdingNet(TransactionCase):
             self.assertEqual(payable.balance, 100000.0)
             self.assertEqual(self.company.currency_id.round(sum(lines.mapped("balance"))), 0.0)
 
+    def test_method_without_outstanding_account_drops_the_withholdings(self):
+        """Dado un pago borrador con retención, cuando se cambia a un método
+        sin cuenta de pendientes (deja de ser payment pro), entonces el pago
+        queda sin retenciones y el neto vuelve al total, como en 19.
+        """
+        bill = self._create_bill(100000.0, "1-90")
+        payment = self._pay_via_direct_form(bill)
+        self.assertEqual(payment.withholding_amount, 6000.0)
+        no_outstanding_pml = self.env["account.payment.method.line"].create(
+            {
+                "name": "Test sin cuenta de pendientes",
+                "journal_id": self.bank_journal.id,
+                "payment_method_id": self.env.ref("account.account_payment_method_manual_out").id,
+                "payment_account_id": False,
+            }
+        )
+        with Form(payment) as form:
+            form.payment_method_line_id = no_outstanding_pml
+        self.assertFalse(payment.use_payment_pro)
+        self.assertFalse(payment.withholding_line_ids)
+        self.assertEqual(payment.withholding_net_amount, 100000.0)
+
     def test_direct_form_net_is_the_same_regardless_of_load_order(self):
         """El neto no depende de si se carga primero la deuda o primero la
         fiscal position.

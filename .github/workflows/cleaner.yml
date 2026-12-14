@@ -2,175 +2,98 @@
 # Changes here will be lost on a future update.
 # See: https://github.com/ingadhoc/addons-repo-template
 
-name: Delete PR branch from fork and base repo
+name: Delete branches of merged PRs and PRs closed by roboadhoc
 
 on:
-  pull_request_target:
-    types: [closed]
-
-  # Trigger manual
+  schedule:
+    - cron: "0 6 * * 1"
   workflow_dispatch:
     inputs:
-      pull_request_number:
-        description: 'Pull Request number to delete the branch'
-        required: true
+      days:
+        description: "Look at PRs closed in the last N days"
         type: number
+        default: 8
+
+permissions:
+  contents: write
+  pull-requests: read
 
 jobs:
-  delete-branch:
+  delete-branches:
+    if: github.repository_owner == 'ingadhoc'
     runs-on: ubuntu-latest
-    if: >
-      github.repository_owner == 'ingadhoc' &&
-      (
-        (github.event_name == 'pull_request_target' && github.event.pull_request.merged == false && github.event.sender.login == 'roboadhoc') ||
-        (github.event_name == 'workflow_dispatch') ||
-        (github.event_name == 'deployment_status' &&  github.event.deployment_status.state == 'success')
-      )
     steps:
-      - name: Delete branch from base and fork repos
-        uses: actions/github-script@v6
-        id: pr_data_fetcher
-        with:
-          script: |
-            // Get PR information
-            core.info('Fetching PR data and validating conditions...');
-
-            // Debug info
-            const eventName = context.eventName;
-            core.info(`El nombre del evento es: ${eventName}`);
-            core.info(JSON.stringify(context, null, 2))
-            // End Debug info
-
-            let repoOwner = context.repo.owner;
-            let repoName = context.repo.repo;
-            let pullRequest;
-
-            if (context.eventName === 'workflow_dispatch' || context.eventName === 'deployment_status') {
-              let prNumber = 0;
-              if (context.eventName === 'workflow_dispatch') {
-                prNumber = context.payload.inputs.pull_request_number;
-                core.info(`Manual trigger for PR #${prNumber}`);
-              }
-
-              if (context.eventName === 'deployment_status') {
-                prNumber = context.payload.deployment_status.description.split("#")[1].split(" ")[0];
-                core.info(`deployment_status trigger for PR #${prNumber}`);
-              }
-
-              // Fetch the PR data using the number
-              pullRequest = (await github.rest.pulls.get({
-                owner: repoOwner,
-                repo: repoName,
-                pull_number: prNumber,
-              })).data;
-
-              core.info(JSON.stringify(pullRequest, null, 2))
-
-              if (pullRequest.merged === true) {
-                core.info(`PR #${prNumber} was merged. No action needed.`);
-                core.setOutput('validation_passed', 'false');
-                return;
-              }
-
-              // Fetch the PR timeline to find the 'closed' event
-              const timeline = await github.rest.issues.listEventsForTimeline({
-                owner: repoOwner,
-                repo: repoName,
-                issue_number: prNumber,
-              });
-
-              // Find the 'closed' event in the timeline
-              const closeEvent = timeline.data.find(event => event.event === 'closed');
-
-              // Get the user who closed the PR from the event
-              const closedByLogin = closeEvent && closeEvent.actor ? closeEvent.actor.login : null;
-
-              if (closedByLogin !== 'roboadhoc') {
-                core.info(`PR #${prNumber} was not closed by 'roboadhoc' (${closedByLogin}). No action needed.`);
-                core.setOutput('validation_passed', 'false');
-                return;
-              }
-
-            } else if (['pull_request', 'pull_request_target'].includes(context.eventName)) {
-              pullRequest = context.payload.pull_request;
-            } else {
-              core.setOutput('validation_passed', 'false');
-              core.error(`Unsupported event type: ${context.eventName}`);
-              return;
-            }
-
-            // Set outputs for subsequent steps
-            core.setOutput('validation_passed', 'true');
-            core.setOutput('base_repo_owner', repoOwner);
-            core.setOutput('base_repo_name', repoName);
-            core.setOutput('base_branch_name', pullRequest.head.ref);
-            core.setOutput('head_repo_full_name', pullRequest.head.repo.full_name);
-            core.setOutput('head_repo_owner', pullRequest.head.repo.owner.login);
-            core.setOutput('head_repo_name', pullRequest.head.repo.name);
-            core.setOutput('is_fork', pullRequest.head.repo.full_name !== context.repo.owner + '/' + context.repo.repo);
-
-      - name: Delete branch from the base repository
-        uses: actions/github-script@v6
-        if: ${{ steps.pr_data_fetcher.outputs.validation_passed == 'true' }}
-        env:
-          BRANCH_NAME: ${{ steps.pr_data_fetcher.outputs.base_branch_name }}
-        with:
-          github-token: ${{ github.token }}
-          script: |
-            const baseBranchName = process.env.BRANCH_NAME;
-            const baseRepoOwner = context.repo.owner;
-            const baseRepoName = context.repo.repo;
-            try {
-              core.info(`Attempting to delete branch '${baseBranchName}' from base repo '${baseRepoOwner}/${baseRepoName}'`);
-              await github.rest.git.deleteRef({
-                owner: baseRepoOwner,
-                repo: baseRepoName,
-                ref: `heads/${baseBranchName}`,
-              });
-              core.info(`Branch '${baseBranchName}' deleted from base repo successfully.`);
-            } catch (error) {
-              if (error.status === 422) {
-                core.info(`Branch '${baseBranchName}' in base repo already deleted. No action needed.`);
-              } else {
-                console.error(`Error deleting branch '${baseBranchName}' from base repo: ${error.message}`);
-              }
-            }
-
+      # The schedule payload may not carry the repository, so take the name from GITHUB_REPOSITORY.
+      - name: Get repository name
+        id: repo
+        run: echo "name=${GITHUB_REPOSITORY#*/}" >> "$GITHUB_OUTPUT"
       - name: Generate adhoc-dev token
         id: app-token
-        if: ${{ steps.pr_data_fetcher.outputs.validation_passed == 'true' && contains(fromJSON('["adhoc-dev", "ingadhoc"]'), steps.pr_data_fetcher.outputs.head_repo_owner) }}
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
           client-id: ${{ vars.MIRROR_SYNC_CLIENT_ID }}
           private-key: ${{ secrets.MIRROR_SYNC_PRIVATE_KEY }}
           owner: adhoc-dev
-          repositories: ${{ github.event.repository.name }}
+          repositories: ${{ steps.repo.outputs.name }}
           permission-contents: write
-
-      - name: Delete branch from the fork repository (adhoc-dev)
-        if: ${{ steps.app-token.outcome == 'success' }}
-        uses: actions/github-script@v6
+      - name: Delete branches
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         env:
-          BRANCH_NAME: ${{ steps.pr_data_fetcher.outputs.base_branch_name }}
+          DEV_TOKEN: ${{ steps.app-token.outputs.token }}
+          DAYS: ${{ inputs.days || 8 }}
         with:
-          github-token: ${{ steps.app-token.outputs.token }}
           script: |
-            const baseBranchName = process.env.BRANCH_NAME;
-            const headRepoOwner = 'adhoc-dev';
-            const headRepoName = context.repo.repo;
+            const { owner, repo } = context.repo;
+            // The default is one day more than the cron interval, so a late run does not miss a PR.
+            const days = Number(process.env.DAYS);
+            if (!(days > 0)) throw new Error(`Invalid number of days: ${process.env.DAYS}`);
+            const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+            core.info(`Looking at PRs closed since ${since}`);
+            const dev = new github.constructor({ auth: process.env.DEV_TOKEN });
+            const { data: { default_branch } } = await github.rest.repos.get({ owner, repo });
+            const isProtected = ref => ref === default_branch || /^\d+\.\d+$|^(staging|tmp)\./.test(ref);
 
-            try {
-              core.info(`PR comes from a fork. Attempting to delete branch from fork repo '${headRepoOwner}/${headRepoName}'`);
-              await github.rest.git.deleteRef({
-                owner: headRepoOwner,
-                repo: headRepoName,
-                ref: `heads/${baseBranchName}`,
-              });
-              core.info(`Branch '${baseBranchName}' deleted from fork repo successfully.`);
-            } catch (error) {
-              if (error.status === 422) {
-                core.info(`Branch '${baseBranchName}' in fork repo already deleted. No action needed.`);
-              } else {
-                core.setFailed(`Error deleting branch '${baseBranchName}' from fork repo: ${error.message}`);
+            const openRefs = new Set(
+              (await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 }))
+                .map(pr => pr.head.ref));
+
+            const closed = [];
+            for await (const { data } of github.paginate.iterator(github.rest.pulls.list, {
+              owner, repo, state: 'closed', sort: 'updated', direction: 'desc', per_page: 100,
+            })) {
+              closed.push(...data.filter(pr => pr.updated_at >= since));
+              if (data.length === 0 || data[data.length - 1].updated_at < since) break;
+            }
+
+            // Delete only if the branch still points to the PR head, so new work pushed later stays.
+            async function deleteRef(client, refOwner, ref, sha) {
+              try {
+                const { data } = await client.rest.git.getRef({ owner: refOwner, repo, ref: `heads/${ref}` });
+                if (data.object.sha !== sha) {
+                  core.info(`Skipped ${refOwner}/${repo}:${ref}, it moved to ${data.object.sha}`);
+                  return;
+                }
+                await client.rest.git.deleteRef({ owner: refOwner, repo, ref: `heads/${ref}` });
+                core.info(`Deleted ${refOwner}/${repo}:${ref}`);
+              } catch (error) {
+                if (![404, 422].includes(error.status)) throw error;
+              }
+            }
+
+            for (const pr of closed) {
+              if (pr.closed_at < since || !pr.head.repo || openRefs.has(pr.head.ref) || isProtected(pr.head.ref)) continue;
+              if (!pr.merged_at) {
+                const events = await github.paginate(github.rest.issues.listEventsForTimeline, {
+                  owner, repo, issue_number: pr.number, per_page: 100,
+                });
+                const lastClose = events.filter(e => e.event === 'closed').pop();
+                if (lastClose?.actor?.login !== 'roboadhoc') continue;
+              }
+              core.info(`PR #${pr.number} (${pr.head.label}) was ${pr.merged_at ? 'merged' : 'closed by roboadhoc'}`);
+              if (pr.head.repo.full_name === `${owner}/${repo}`) {
+                await deleteRef(github, owner, pr.head.ref, pr.head.sha);
+              }
+              if (['adhoc-dev', owner].includes(pr.head.repo.owner.login)) {
+                await deleteRef(dev, 'adhoc-dev', pr.head.ref, pr.head.sha);
               }
             }

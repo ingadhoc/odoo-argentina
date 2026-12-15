@@ -4,3 +4,5 @@ access_res_partner_res_company_jurisdiction_padron_manager,access_res_partner_re
 access_account_fiscal_position_l10n_ar_tax,access_account_fiscal_position_l10n_ar_tax,account.fiscal.position.l10n_ar_tax,base.group_user,r,
 access_account_fiscal_position_l10n_ar_tax_admin,access_account_fiscal_position_l10n_ar_tax,account.fiscal.position.l10n_ar_tax,account.group_account_manager,crud,
 access_l10n_ar_perceptions_confirm,access_l10n_ar_perceptions_confirm,l10n_ar.perceptions.confirm,base.group_user,cru,
+access_account_payment_withholding_line_readonly,access_account_payment_withholding_line_readonly,account.payment.withholding.line,account.group_account_readonly,r,
+l10n_ar_payment_withholding_comp_rule,Payment withholding lines: multi-company,account.payment.withholding.line,,crud,"[('payment_id.company_id', 'in', company_ids)]"

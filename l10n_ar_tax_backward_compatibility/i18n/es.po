@@ -7,60 +7,99 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0+e\n"
+"Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-12-23 19:59+0000\n"
-"PO-Revision-Date: 2026-04-14 14:41+0000\n"
+"POT-Creation-Date: 2026-12-15 14:33+0000\n"
+"PO-Revision-Date: 2026-12-15 14:33+0000\n"
 "Last-Translator: julia elizondo <jue@adhoc.inc>\n"
-"Language-Team: Spanish <https://translation.dev-adhoc.com/projects/"
-"odoo-argentina-19-0/odoo-argentina-19-0-l10n_ar_tax_backward_compatibility/"
-"es/>\n"
+"Language-Team: Spanish <https://translation.dev-adhoc.com/projects/odoo-argentina-20-0/odoo-argentina-20-0-l10n_ar_tax_backward_compatibility/es/>\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == 0)"
-" ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == 0) ? 1 : 2);\n"
 "X-Generator: Weblate 5.10.4\n"
 
 #. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__accumulated_amount
-msgid "Accumulated Amount"
-msgstr "Monto Acumulado"
+#: model:ir.module.module,description:base.module_l10n_ar_tax_backward_compatibility
+msgid ""
+".. |company| replace:: ADHOC SA\n"
+"\n"
+".. |company_logo| image:: https://raw.githubusercontent.com/ingadhoc/maintainer-tools/master/resources/adhoc-logo.png\n"
+"   :alt: ADHOC SA\n"
+"   :target: https://www.adhoc.com.ar\n"
+"\n"
+".. |icon| image:: https://raw.githubusercontent.com/ingadhoc/maintainer-tools/master/resources/adhoc-icon.png\n"
+"\n"
+".. image:: https://img.shields.io/badge/license-AGPL--3-blue.png\n"
+"   :target: https://www.gnu.org/licenses/agpl\n"
+"   :alt: License: AGPL-3\n"
+"\n"
+"===============================================\n"
+"Argentinian Withholdings backward compatibility\n"
+"===============================================\n"
+"Technical module for installations that come from older versions. It does two things:\n"
+"\n"
+"* **Tax totals of invoices with archived taxes.** When the taxes of several companies are unified, the tax lines of a posted invoice can stay on the archived tax while its invoice lines point to the active tax that replaced it. Odoo then shows tax totals that do not match the journal entry. For posted invoices, the amount of every tax group that has an archived tax is taken from all the tax lines of that group in the journal entry. Manual tax amounts (``tax_override_data``, from ``account_invoice_tax``) are kept.\n"
+"* **Payments migrated from Odoo 16 or 17.** The ``is_backward_withholding_payment`` field of ``account.payment`` marks those payments. The CABA report of ``l10n_ar_account_reports`` uses it. The mark is removed when a new journal entry is generated for the payment; editing the lines of its current entry keeps it.\n"
+"\n"
+"-------------------------------------\n"
+"\n"
+"Módulo técnico para instalaciones que vienen de versiones anteriores. Hace dos cosas:\n"
+"\n"
+"* **Total de impuestos de facturas con impuestos archivados.** Al unificar los impuestos de varias compañías, las líneas de impuesto de una factura publicada pueden quedar en el impuesto archivado mientras sus líneas de factura apuntan al impuesto vigente que lo reemplazó. Odoo muestra entonces un total de impuestos que no coincide con el asiento. En las facturas publicadas, el importe de cada grupo de impuestos que tiene un impuesto archivado se toma de todas las líneas de impuesto de ese grupo en el asiento. Se respetan los importes manuales (``tax_override_data``, de ``account_invoice_tax``).\n"
+"* **Pagos migrados desde Odoo 16 o 17.** El campo ``is_backward_withholding_payment`` de ``account.payment`` marca esos pagos. Lo usa el reporte de CABA de ``l10n_ar_account_reports``. La marca se quita cuando se genera un asiento nuevo para el pago; si se editan las líneas del asiento que ya tiene, se mantiene.\n"
+"\n"
+"\n"
+".. image:: https://odoo-community.org/website/image/ir.attachment/5784_f2813bd/datas\n"
+"   :alt: Try me on Runbot\n"
+"   :target: http://runbot.adhoc.com.ar/\n"
+"\n"
+"Bug Tracker\n"
+"===========\n"
+"\n"
+"Bugs are tracked on `GitHub Issues\n"
+"<https://github.com/ingadhoc/odoo-argentina/issues>`_. In case of trouble, please\n"
+"check there if your issue has already been reported. If you spotted it first,\n"
+"help us smashing it by providing a detailed and welcomed feedback.\n"
+"\n"
+"Credits\n"
+"=======\n"
+"\n"
+"Images\n"
+"------\n"
+"\n"
+"* |company| |icon|\n"
+"\n"
+"Contributors\n"
+"------------\n"
+"\n"
+"Maintainer\n"
+"----------\n"
+"\n"
+"|company_logo|\n"
+"\n"
+"This module is maintained by the |company|.\n"
+"\n"
+"To contribute to this module, please visit https://www.adhoc.com.ar.\n"
+msgstr ""
 
 #. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__automatic
-msgid "Automatic"
-msgstr "Automático"
-
-#. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__computed_withholding_amount
-msgid "Computed Withholding Amount"
-msgstr "Importe de la retención calculada"
+#: model:ir.module.module,shortdesc:base.module_l10n_ar_tax_backward_compatibility
+msgid "Automatic Argentinian Withholdings backward compatibility"
+msgstr "Compatibilidad con versiones anteriores de retenciones automáticas argentinas"
 
 #. module: l10n_ar_tax_backward_compatibility
 #: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_account_payment__display_name
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__display_name
 msgid "Display Name"
 msgstr "Nombre para mostrar"
 
 #. module: l10n_ar_tax_backward_compatibility
 #: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_account_move__id
 #: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_account_payment__id
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__id
 msgid "ID"
 msgstr "ID (identificación)"
-
-#. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__withholdable_advanced_amount
-msgid "Importe a cuenta sujeto a retencion"
-msgstr ""
-
-#. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__withholdable_invoiced_amount
-msgid "Importe imputado sujeto a retencion"
-msgstr ""
 
 #. module: l10n_ar_tax_backward_compatibility
 #: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_account_payment__is_backward_withholding_payment
@@ -70,54 +109,9 @@ msgstr "Se está reteniendo el pago de forma retroactiva"
 #. module: l10n_ar_tax_backward_compatibility
 #: model:ir.model,name:l10n_ar_tax_backward_compatibility.model_account_move
 msgid "Journal Entry"
-msgstr "Asiento Contable"
-
-#. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__withholding_non_taxable_amount
-msgid "Non-taxable Amount"
-msgstr "Monto No Gravado"
-
-#. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__withholding_non_taxable_minimum
-msgid "Non-taxable Minimum"
-msgstr "Mínimo No Gravado"
-
-#. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model,name:l10n_ar_tax_backward_compatibility.model_l10n_ar_payment_withholding
-msgid "Payment withholding lines"
-msgstr "Líneas de pago de retención"
+msgstr "Asiento contable"
 
 #. module: l10n_ar_tax_backward_compatibility
 #: model:ir.model,name:l10n_ar_tax_backward_compatibility.model_account_payment
-msgid "Payments"
-msgstr "Pagos"
-
-#. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__period_withholding_amount
-msgid "Period Withholding Amount"
-msgstr "Monto de Retención del Período"
-
-#. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__previous_withholding_amount
-msgid "Previous Withholding Amount"
-msgstr "Monto Retenido Previamente"
-
-#. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__regime_code
-msgid "Regime Code"
-msgstr "Código de Régimen"
-
-#. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__regime_tax_id
-msgid "Regime Tax"
-msgstr "Impuesto de Régimen"
-
-#. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__total_amount
-msgid "Total Amount"
-msgstr "Monto Total"
-
-#. module: l10n_ar_tax_backward_compatibility
-#: model:ir.model.fields,field_description:l10n_ar_tax_backward_compatibility.field_l10n_ar_payment_withholding__withholdable_base_amount
-msgid "Withholdable Base Amount"
-msgstr "Importe Base Sujeto a Retención"
+msgid "Payment"
+msgstr "Pago"

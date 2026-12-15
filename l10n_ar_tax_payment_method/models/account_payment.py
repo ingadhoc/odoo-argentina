@@ -62,15 +62,20 @@ class AccountPayment(models.Model):
         return res
 
     def _l10n_ar_get_withheld_amounts(self):
-        """Withholdings and amount of the saved drafts that have a fiscal position, by payment id.
+        """Withholdings and amount of the saved drafts whose amount is netted, by payment id.
 
         Taken before the position can be cleared: the onchange that nets the amount only runs in
         the form, so a draft that loses its withholdings on the server keeps the net amount.
+        A draft with a payment difference has an amount set by hand, which is left as it is.
         """
         return {
             rec.id: (rec.withholdings_amount, rec.amount)
             for rec in self
-            if rec.id and rec.state == "draft" and rec.l10n_ar_fiscal_position_id and rec.withholdings_amount
+            if rec.id
+            and rec.state == "draft"
+            and rec.l10n_ar_fiscal_position_id
+            and rec.withholdings_amount
+            and rec.destination_currency_id.is_zero(rec.payment_difference)
         }
 
     def _l10n_ar_restore_withheld_amounts(self, withheld):

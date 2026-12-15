@@ -135,7 +135,8 @@ class AccountMove(models.Model):
         """Ajusta las percepciones de AGIP y ARBA de las NC de cliente en borrador; las del resto de las jurisdicciones
         no se tocan. Solo si está activo el parámetro (ver _l10n_ar_credit_note_perception_rules_enabled).
         - Si la NC anula totalmente una factura, cada línea lleva las percepciones de AGIP y ARBA de la línea de la
-          factura que anula, si la jurisdicción las admite (ver _l10n_ar_credit_note_allows_perception).
+          factura que anula, si la jurisdicción las admite (ver _l10n_ar_credit_note_allows_perception) y si valen en
+          la compañía de la NC.
         - Si no, no lleva percepciones de AGIP ni de ARBA.
         """
         if not self._l10n_ar_credit_note_perception_rules_enabled():
@@ -147,6 +148,8 @@ class AccountMove(models.Model):
 
         for move in self.filtered(lambda x: x.move_type == "out_refund" and x.state == "draft"):
             invoice = move._l10n_ar_get_total_refund_invoice()
+            # The invoice can be of a parent company: only its taxes valid in this company are copied
+            company_domain = self.env["account.tax"]._check_company_domain(move.company_id)
             commands = []
             for line in move.invoice_line_ids.filtered(lambda x: x.display_type == "product"):
                 # Taken from the invoice line, not recomputed: it keeps manual changes and avoids querying the padron
@@ -157,6 +160,7 @@ class AccountMove(models.Model):
                     .filtered(
                         lambda x, move=move, invoice=invoice: move._l10n_ar_credit_note_allows_perception(x, invoice)
                     )
+                    .filtered_domain(company_domain)
                 )
                 restricted = line.tax_ids.filtered(is_restricted)
                 if restricted._origin == allowed:
@@ -213,6 +217,8 @@ class AccountMove(models.Model):
         invoices = invoices.filtered(
             lambda m: m.move_type == "out_invoice"
             and m.state == "posted"
+            # A sale can invoice in another company: that invoice is not the one this credit note refunds
+            and m.company_id.root_id == self.company_id.root_id
             and m.partner_id == self.partner_id
             and self.currency_id.is_zero(m.amount_untaxed - self.amount_untaxed)
             and not m.reversal_move_ids.filtered(lambda r: r.state == "posted" and r != self)

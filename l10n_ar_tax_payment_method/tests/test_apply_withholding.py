@@ -283,3 +283,12 @@ class TestApplyWithholdingByPaymentMethod(TestArCommon):
         self.out_pml.l10n_ar_apply_withholding = False
         self.assertEqual(payment.l10n_ar_fiscal_position_id, self.wth_fp)
         self.assertEqual(payment.withholdings_amount, withholdings)
+
+    def test_flag_off_keeps_amount_corrected_by_hand(self):
+        invoice = self._vendor_invoice()
+        payment = self._netted_draft(invoice)
+        # the user types the gross amount back, so the withholdings are not netted anymore
+        payment.amount = invoice.amount_total
+        self.out_pml.l10n_ar_apply_withholding = False
+        self.assertFalse(payment.l10n_ar_fiscal_position_id)
+        self.assertEqual(payment.amount, invoice.amount_total)

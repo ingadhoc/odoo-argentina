@@ -66,3 +66,22 @@ class TestInactiveTaxTotals(AccountTestInvoicingCommon):
 
         self.assertEqual(invoice.amount_tax, 105.0)
         self.assertAlmostEqual(invoice.tax_totals["tax_amount_currency"], invoice.amount_tax)
+
+    def test_tax_line_on_archived_tax_replaced_on_the_invoice_line(self):
+        """After unifying taxes, the tax line keeps the archived tax while the invoice line points
+        to the active one of the same group: the totals follow the journal entry."""
+        tax_unified = self.tax_current.copy({"name": "VAT 10.5 unified", "amount": 10.5})
+        tax_old = self.tax_current.copy({"name": "VAT 21 old"})
+        invoice = self._create_invoice([("old tax", 500.0, tax_old)])
+        invoice.action_post()
+        tax_old.active = False
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE account_move_line_account_tax_rel SET account_tax_id = %s WHERE account_move_line_id = %s",
+            [tax_unified.id, invoice.invoice_line_ids.id],
+        )
+        self.env.invalidate_all()
+
+        self.assertEqual(invoice.amount_tax, 105.0)
+        self.assertAlmostEqual(invoice.tax_totals["tax_amount_currency"], 105.0)
+        self.assertAlmostEqual(invoice.tax_totals["total_amount_currency"], 605.0)

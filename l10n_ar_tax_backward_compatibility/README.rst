@@ -13,61 +13,17 @@
 ===============================================
 Argentinian Withholdings backward compatibility
 ===============================================
-How Odoo calculates income withholdings has varied substantially between versions 16, 17, and 18. This module is a technical module. Its objective is to allow continued calculation of accumulated withholdings in installations that migrate mid-period, or to perform the calculation of accumulated amounts in the months prior to migration when a payment is added in that period.
+Technical module for installations that come from older versions. It does two things:
 
-In addition to installing the module, it is necessary to migrate certain data available in previous versions.
-
-If coming from an Odoo 16 installation:
-
-* You must move the regime code from the ``payment.group`` model to the ``account.payment`` model, mark those payments as ``is_backward_withholding_payment``
-* You must also move all withholding data from the payment model (``account.payment``) to the ``l10n_ar.payment.withholding`` model  and recalculate the ``regime_tax_id`` field..
-
-    The fields are:
-
-    ``automatic``,
-    ``withholdable_invoiced_amount``,
-    ``withholdable_advanced_amount``,
-    ``accumulated_amount``,
-    ``total_amount``,
-    ``withholding_non_taxable_minimum``,
-    ``withholding_non_taxable_amount``,
-    ``withholdable_base_amount``,
-    ``period_withholding_amount``,
-    ``previous_withholding_amount``,
-    ``computed_withholding_amount``.
-
-If the source installation is Odoo 17:
-
-* You only need to update the ``account.payment`` data by mapping the ``codigo_regimen`` to the new ``regime_code`` field, mark those payments as ``is_backward_withholding_payment``, and recalculate the ``regime_tax_id`` field.
+* **Tax totals of invoices with archived taxes.** Odoo computes the tax totals of an invoice from the current definition of its taxes. When a tax used on a posted invoice is archived and its definition changes later, the totals shown on the invoice stop matching its journal entry. For posted invoices, the amount of every tax group that has an archived tax is taken from the tax lines of the journal entry. Manual tax amounts (``tax_override_data``, from ``account_invoice_tax``) are kept.
+* **Payments migrated from Odoo 16 or 17.** The ``is_backward_withholding_payment`` field of ``account.payment`` marks those payments. The CABA report of ``l10n_ar_account_reports`` uses it. The mark is removed when the journal entry of the payment is rebuilt.
 
 -------------------------------------
 
-La manera en que Odoo calcula las retenciones de ganancias ha variado sustancialmente entre las versiones 16, 17 y 18. Este módulo es un módulo técnico. Su objetivo es permitir seguir calculando retenciones acumuladas en instalaciones que migran en medio de un período, o realizar el cálculo de acumulados en los meses anteriores a la migración cuando se agrega un pago en ese período.
+Módulo técnico para instalaciones que vienen de versiones anteriores. Hace dos cosas:
 
-Además de instalar el módulo, es necesario migrar ciertos datos disponibles en versiones anteriores.
-
-Si viene de una instalación de Odoo 16:
-
-*   Debe mover el código de régimen desde el modelo ``payment.group`` al modelo ``account.payment``, marcar esos pagos como ``is_backward_withholding_payment`` .
-*   También debe mover todos los datos sobre retención del modelo de pago (``account.payment``) al modelo ``l10n_ar.payment.withholding`` y recalcular el campo ``regime_tax_id``.
-
-    Los campos son:
-
-    ``automatic``,
-    ``withholdable_invoiced_amount``,
-    ``withholdable_advanced_amount``,
-    ``accumulated_amount``,
-    ``total_amount``,
-    ``withholding_non_taxable_minimum``,
-    ``withholding_non_taxable_amount``,
-    ``withholdable_base_amount``,
-    ``period_withholding_amount``,
-    ``previous_withholding_amount``,
-    ``computed_withholding_amount``.
-
-Si la instalación de origen es de Odoo 17:
-
-*   Solo debe actualizar los datos de ``account.payment`` mapeando el ``codigo_regimen`` al nuevo campo ``regime_code``, marcar esos pagos como ``is_backward_withholding_payment`` y recalcular el campo ``regime_tax_id``.
+* **Total de impuestos de facturas con impuestos archivados.** Odoo calcula el total de impuestos de una factura con la definición actual de sus impuestos. Si un impuesto usado en una factura publicada se archiva y después cambia su definición, el total que muestra la factura deja de coincidir con su asiento. En las facturas publicadas, el importe de cada grupo de impuestos que tiene un impuesto archivado se toma de las líneas de impuesto del asiento. Se respetan los importes manuales (``tax_override_data``, de ``account_invoice_tax``).
+* **Pagos migrados desde Odoo 16 o 17.** El campo ``is_backward_withholding_payment`` de ``account.payment`` marca esos pagos. Lo usa el reporte de CABA de ``l10n_ar_account_reports``. La marca se quita cuando se rehace el asiento del pago.
 
 
 .. image:: https://odoo-community.org/website/image/ir.attachment/5784_f2813bd/datas

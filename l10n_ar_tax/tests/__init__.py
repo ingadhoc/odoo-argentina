@@ -26,3 +26,4 @@ from . import test_payment_net_amount_checks_journal
 from . import test_foreign_currency_rounding
 from . import test_partner_vat_change
 from . import test_perceptions_hooks
+from . import test_same_cuit_branches

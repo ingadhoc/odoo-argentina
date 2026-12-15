@@ -15,14 +15,14 @@ Argentinian Withholdings backward compatibility
 ===============================================
 Technical module for installations that come from older versions. It does two things:
 
-* **Tax totals of invoices with archived taxes.** Odoo computes the tax totals of an invoice from the current definition of its taxes. When a tax used on a posted invoice is archived and its definition changes later, the totals shown on the invoice stop matching its journal entry. For posted invoices, the amount of every tax group that has an archived tax is taken from the tax lines of the journal entry. Manual tax amounts (``tax_override_data``, from ``account_invoice_tax``) are kept.
+* **Tax totals of invoices with archived taxes.** When the taxes of several companies are unified, the tax lines of a posted invoice can stay on the archived tax while its invoice lines point to the active tax that replaced it. Odoo then shows tax totals that do not match the journal entry. For posted invoices, the amount of every tax group that has an archived tax is taken from all the tax lines of that group in the journal entry. Manual tax amounts (``tax_override_data``, from ``account_invoice_tax``) are kept.
 * **Payments migrated from Odoo 16 or 17.** The ``is_backward_withholding_payment`` field of ``account.payment`` marks those payments. The CABA report of ``l10n_ar_account_reports`` uses it. The mark is removed when the journal entry of the payment is rebuilt.
 
 -------------------------------------
 
 Módulo técnico para instalaciones que vienen de versiones anteriores. Hace dos cosas:
 
-* **Total de impuestos de facturas con impuestos archivados.** Odoo calcula el total de impuestos de una factura con la definición actual de sus impuestos. Si un impuesto usado en una factura publicada se archiva y después cambia su definición, el total que muestra la factura deja de coincidir con su asiento. En las facturas publicadas, el importe de cada grupo de impuestos que tiene un impuesto archivado se toma de las líneas de impuesto del asiento. Se respetan los importes manuales (``tax_override_data``, de ``account_invoice_tax``).
+* **Total de impuestos de facturas con impuestos archivados.** Al unificar los impuestos de varias compañías, las líneas de impuesto de una factura publicada pueden quedar en el impuesto archivado mientras sus líneas de factura apuntan al impuesto vigente que lo reemplazó. Odoo muestra entonces un total de impuestos que no coincide con el asiento. En las facturas publicadas, el importe de cada grupo de impuestos que tiene un impuesto archivado se toma de todas las líneas de impuesto de ese grupo en el asiento. Se respetan los importes manuales (``tax_override_data``, de ``account_invoice_tax``).
 * **Pagos migrados desde Odoo 16 o 17.** El campo ``is_backward_withholding_payment`` de ``account.payment`` marca esos pagos. Lo usa el reporte de CABA de ``l10n_ar_account_reports``. La marca se quita cuando se rehace el asiento del pago.
 
 

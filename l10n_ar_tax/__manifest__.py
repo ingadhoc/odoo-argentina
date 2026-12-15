@@ -26,6 +26,7 @@
     "category": "Accounting & Finance",
     "data": [
         "security/ir.model.access.csv",
+        "security/ir_rule.xml",
         "data/ir_cron_data.xml",
         "data/ir_actions_server_data.xml",
         "views/report_withholding_certificate_templates.xml",

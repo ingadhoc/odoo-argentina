@@ -71,10 +71,8 @@ class TestInactiveTaxTotals(AccountTestInvoicingCommon):
         """After unifying taxes, the tax line keeps the archived tax while the invoice line points
         to the active one of the same group: the totals follow the journal entry."""
         tax_unified = self.tax_current.copy({"name": "VAT 10.5 unified", "amount": 10.5})
-        tax_old = self.tax_current.copy({"name": "VAT 21 old"})
-        invoice = self._create_invoice([("old tax", 500.0, tax_old)])
+        invoice = self._create_invoice([("old tax", 500.0, self.tax_archived)])
         invoice.action_post()
-        tax_old.active = False
         self.env.flush_all()
         self.env.cr.execute(
             "UPDATE account_move_line_account_tax_rel SET account_tax_id = %s WHERE account_move_line_id = %s",

@@ -184,13 +184,11 @@ class AccountPayment(models.Model):
         ):
             # payment_difference está en B2 (destination_currency_id).
             # Necesitamos convertirlo a A (moneda del journal) para ajustar rec.amount.
-            amount = rec.amount + rec._l10n_ar_destination_to_amount_currency(rec.payment_difference)
+            amount = (rec.amount_exact or rec.amount) + rec._get_payment_difference_in_currency_a()
             # no pasamos a importes negativos (por ej. si se ponen retenciones grandes) porque es molesto
             # empieza a salir un raise que no deja editar cosas
             rec.amount = amount if amount > 0 else 0
-            # Sincronizar amount_exact con el nuevo amount para mantener consistencia
-            if rec.currency_id and not rec.currency_id.is_zero(rec.amount - rec.amount_exact):
-                rec.amount_exact = rec.amount
+            rec.amount_exact = amount if amount > 0 else 0
             # rec.unreconciled_amount = rec.to_pay_amount - rec.selected_debt
 
     @api.onchange("partner_id")

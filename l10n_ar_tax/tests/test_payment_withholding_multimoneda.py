@@ -20,9 +20,11 @@ Rates de referencia:
     1 EUR = 1 320 ARS  →  accounting_rate(C→EUR) ≈ 0.000758
 """
 
+from datetime import timedelta
+
 from odoo import Command, fields
 from odoo.addons.l10n_ar.tests.common import TestArCommon
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 
 
 @tagged("post_install", "-at_install")
@@ -187,13 +189,14 @@ class TestPaymentWithholdingMultimoneda(TestArCommon):
             }
         )
 
-    def _create_invoice(self, net_amount, currency):
+    def _create_invoice(self, net_amount, currency, invoice_date=None):
         """Crea y postea factura proveedor.  ``net_amount`` es *sin* IVA."""
+        invoice_date = invoice_date or self.today
         invoice = self.env["account.move"].create(
             {
                 "partner_id": self.partner.id,
-                "invoice_date": self.today,
-                "date": self.today,
+                "invoice_date": invoice_date,
+                "date": invoice_date,
                 "move_type": "in_invoice",
                 "journal_id": self.purchase_journal.id,
                 "currency_id": currency.id,
@@ -765,3 +768,34 @@ class TestPaymentWithholdingMultimoneda(TestArCommon):
         # El asiento debe estar balanceado
         total = sum(payment.move_id.line_ids.mapped("balance"))
         self.assertAlmostEqual(total, 0, places=2, msg="El asiento debe estar balanceado")
+
+    # ==================================================================
+    # Withholdings adjustment without rounding drift
+    # ==================================================================
+
+    def test_withholdings_onchange_keeps_exact_amount(self):
+        """USD bill at 1,200 paid in ARS with the USD at another rate: netting the withholdings
+        gives (debt - withholding) * rate, without the extra pesos of converting a difference
+        already rounded to USD cents.
+        """
+        old_date = self.today - timedelta(days=10)
+        self.env["res.currency.rate"].create(
+            {
+                "name": old_date,
+                "currency_id": self.usd.id,
+                "company_id": self.company.id,
+                "inverse_company_rate": 1200.0,
+            }
+        )
+        for rate, net in ((1_400.0, 1_000), (1_403.37, 1_000), (1_411.11, 987.65)):
+            self._set_usd_rate(rate)
+            invoice = self._create_invoice(net, self.usd, invoice_date=old_date)
+            ctx = invoice.action_register_payment()["context"]
+            with Form(self.env["account.payment"].with_context(**ctx)) as form:
+                form.journal_id = self.bank_ars
+                form.l10n_ar_fiscal_position_id = self.fp_iibb
+            payment = form.record
+            expected = (payment.selected_debt - payment.withholdings_amount) * rate
+            self.assertAlmostEqual(payment.amount, expected, places=2, msg=f"rate {rate}")
+            self.assertAlmostEqual(payment.amount_exact, expected, places=2, msg=f"rate {rate}")
+            self.assertAlmostEqual(payment.payment_difference, 0.0, places=2, msg=f"rate {rate}")

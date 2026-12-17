@@ -8,6 +8,8 @@ stores the ARS ones too: the entry, the certificate and the receipt read those, 
 Rates: 1 USD = 1200 ARS, 1 EUR = 1320 ARS.
 """
 
+from datetime import timedelta
+
 from odoo import Command, fields
 from odoo.addons.l10n_ar.tests.common import TestArCommon
 from odoo.tests import Form, tagged
@@ -178,13 +180,14 @@ class TestPaymentWithholdingMultimoneda(TestArCommon):
             }
         )
 
-    def _create_invoice(self, net_amount, currency):
+    def _create_invoice(self, net_amount, currency, invoice_date=None):
         """A posted supplier bill of ``net_amount`` plus 21% VAT."""
+        invoice_date = invoice_date or self.today
         invoice = self.env["account.move"].create(
             {
                 "partner_id": self.partner.id,
-                "invoice_date": self.today,
-                "date": self.today,
+                "invoice_date": invoice_date,
+                "date": invoice_date,
                 "move_type": "in_invoice",
                 "journal_id": self.purchase_journal.id,
                 "currency_id": currency.id,
@@ -420,3 +423,25 @@ class TestPaymentWithholdingMultimoneda(TestArCommon):
         line = payment.withholding_line_ids
         self.assertAlmostEqual(line.l10n_ar_amount, 50_000.0, places=2)
         self.assertAlmostEqual(line.amount, 50_000.0 / 1_200, places=2)
+
+    def test_netting_withholdings_keeps_exact_amount(self):
+        """USD bill at 1,200 paid in ARS with the USD at another rate: netting the withholdings gives
+        (debt - withholding) * rate, without the extra pesos of converting a difference already rounded to USD cents.
+        """
+        old_date = self.today - timedelta(days=10)
+        self.env["res.currency.rate"].create(
+            {
+                "name": old_date,
+                "currency_id": self.usd.id,
+                "company_id": self.company.id,
+                "inverse_company_rate": 1200.0,
+            }
+        )
+        for rate, net in ((1_400.0, 1_000), (1_403.37, 1_000), (1_411.11, 987.65)):
+            self._set_usd_rate(rate)
+            invoice = self._create_invoice(net, self.usd, invoice_date=old_date)
+            payment = self._create_payment(self.bank_ars, invoice)
+            expected = (payment.selected_debt - payment.destination_currency_withholding_amount) * rate
+            self.assertAlmostEqual(payment.amount, expected, places=2, msg=f"rate {rate}")
+            self.assertAlmostEqual(payment.amount_exact, expected, places=2, msg=f"rate {rate}")
+            self.assertAlmostEqual(payment.payment_difference, 0.0, places=2, msg=f"rate {rate}")

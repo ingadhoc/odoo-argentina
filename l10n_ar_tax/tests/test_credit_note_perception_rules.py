@@ -197,6 +197,37 @@ class TestCreditNotePerceptionRules(TestArWithholdingArRi):
         self.assertFalse(refund.invoice_line_ids.tax_ids & self.perceptions)
         self.assertFalse(refund.line_ids.tax_line_id & self.perceptions)
 
+    def test_credit_note_keeps_manual_agip_arba(self):
+        """The rules run again only when what they decide on changes: an AGIP/ARBA perception the user adds or
+        removes by hand is kept when editing other things and when posting."""
+        with self.subTest("NC parcial: la percepción agregada a mano queda, también al validarla"):
+            refund = self._reverse_invoice(1, price_unit=500.0)
+            self.assertFalse(refund.invoice_line_ids.tax_ids & self.perceptions)
+            line = refund.invoice_line_ids
+            refund.write(
+                {"invoice_line_ids": [Command.update(line.id, {"tax_ids": [Command.link(self.perc_caba.id)]})]}
+            )
+            refund.write({"invoice_line_ids": [Command.update(line.id, {"name": "Otra descripción"})]})
+            self.assertEqual(refund.invoice_line_ids.tax_ids & self.perceptions, self.perc_caba)
+            refund.action_post()
+            self.assertEqual(refund.invoice_line_ids.tax_ids & self.perceptions, self.perc_caba)
+            self.assertEqual(refund.line_ids.tax_line_id & self.perceptions, self.perc_caba)
+
+        with self.subTest("NC total: la percepción quitada a mano no vuelve"):
+            refund = self._reverse_invoice(1)
+            line = refund.invoice_line_ids
+            refund.write(
+                {"invoice_line_ids": [Command.update(line.id, {"tax_ids": [Command.unlink(self.perc_arba.id)]})]}
+            )
+            self.assertEqual(refund.invoice_line_ids.tax_ids & self.perceptions, self.perc_caba)
+
+        with self.subTest("Si la NC pasa de parcial a total, las reglas vuelven a aplicarse"):
+            refund = self._reverse_invoice(1, price_unit=500.0)
+            line = refund.invoice_line_ids
+            refund.write({"invoice_line_ids": [Command.update(line.id, {"price_unit": 1000.0})]})
+            self.assertEqual(refund.invoice_line_ids.tax_ids & self.perceptions, self.perceptions)
+            self.assertEqual(refund.line_ids.tax_line_id & self.perceptions, self.perceptions)
+
     def test_credit_note_manual_does_not_look_for_agip_arba(self):
         """On a credit note the rules decide AGIP and ARBA, so the recompute does not look them up (padron)."""
         refund = self._manual_refund(1)

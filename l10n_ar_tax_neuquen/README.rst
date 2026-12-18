@@ -16,9 +16,9 @@ Argentinean Withholding Minimum for Neuquén
 
 Este módulo implementa:
 
-* Para las retenciones de Ingresos Brutos cuya jurisdicción (``Jurisdiction`` /
-  ``l10n_ar_state_id``) es **Neuquén**, el mínimo sujeto a retención (campo
-  **Minimum Base** / ``l10n_ar_base_minimum_threshold``) se evalúa **por comprobante**:
+* Para las retenciones de Ingresos Brutos cuya jurisdicción (``Jurisdiction``, que el
+  impuesto toma de su grupo de impuestos) es **Neuquén**, el mínimo sujeto a retención
+  (campo **Minimum Base** / ``l10n_ar_base_minimum_threshold``) se evalúa **por comprobante**:
   se compara contra la base imponible de **cada factura**, no contra la suma de las
   bases de todas las facturas del pago.
 
@@ -35,7 +35,8 @@ Este módulo implementa:
 * Refleja lo dispuesto por la Res. Gral. 276/DPR/17 (art. 10): el importe mínimo
   sujeto a retención debe analizarse sobre la base imponible correspondiente a cada
   comprobante. La base comparada es el neto para impuestos *IIBB Untaxed* (IVA
-  discriminado) y el total para *IIBB Total Amount* (IVA no discriminado).
+  discriminado) y el total para *IIBB Total Amount* (IVA no discriminado), los dos tipos
+  de retención (``l10n_ar_withholding_tax_type``) a los que aplica el módulo.
 
 * Aplica **solo** cuando la jurisdicción del impuesto es Neuquén. Para el resto de las
   jurisdicciones el comportamiento no cambia.
@@ -60,9 +61,10 @@ Configuration
 
 To configure this module, you need to:
 
-#. Definir en el impuesto de retención de IIBB la jurisdicción **Neuquén**
-   (campo *Jurisdiction*).
-#. Cargar el mínimo en el campo *Minimum Base* (``l10n_ar_base_minimum_threshold``).
+#. Definir la jurisdicción **Neuquén** (campo *Jurisdiction*) en el **grupo de
+   impuestos** del impuesto de retención de IIBB: desde 20.0 el impuesto la toma de ahí.
+#. Cargar el mínimo en el campo *Minimum Base* (``l10n_ar_base_minimum_threshold``) del
+   impuesto de retención.
 
 Usage
 =====

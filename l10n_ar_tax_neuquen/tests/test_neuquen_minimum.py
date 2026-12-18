@@ -8,8 +8,9 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
 
     The minimum ("Minimum Base" / ``l10n_ar_base_minimum_threshold``) is evaluated per document: it is
     compared against the base of EACH invoice, not against the summed base (Res. Gral. 276/DPR/17,
-    art. 10). The module only changes the payment of two or more invoices and the partial payment; a
-    payment of a single invoice keeps the native behaviour.
+    art. 10). The module changes the payment of two or more invoices and the partial payment. On a payment
+    of a single invoice the amount withheld is the native one, and the base is 0 when the invoice does not
+    reach the minimum (the invoice is out of the base, see test_04).
     """
 
     @classmethod

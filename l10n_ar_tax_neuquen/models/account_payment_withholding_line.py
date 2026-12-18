@@ -46,7 +46,7 @@ class AccountPaymentWithholdingLine(models.Model):
 
     def _l10n_ar_get_base_company_currency(self):
         """Take out of the base what the invoices below the minimum contribute, so only the ones over it
-        are withheld. A payment of a single invoice is left as the native computation."""
+        are withheld. On a payment of a single invoice the amount withheld is the native one."""
         base_in_c = super()._l10n_ar_get_base_company_currency()
         if not self._l10n_ar_is_neuquen_iibb():
             return base_in_c
@@ -54,11 +54,9 @@ class AccountPaymentWithholdingLine(models.Model):
         if not excluded_in_b:
             return base_in_c
         pay = self.payment_id
-        tax = self.tax_id
-        # converted and prorated as the base of the line is (_l10n_ar_get_base_company_currency of l10n_ar_tax)
+        # converted at the rate of the payment, as the base is. The ratio of the tax is NOT applied to it: in 19
+        # the base was already multiplied by it before this subtraction, and the behaviour is kept as it was.
         excluded_in_c = pay.company_currency_id.round(excluded_in_b * pay._get_withholding_rate())
-        if tax.amount_type == "percent" and tax.ratio != 100:
-            excluded_in_c *= tax.ratio / 100
         return base_in_c - excluded_in_c
 
     def _l10n_ar_compute_withholding(self):

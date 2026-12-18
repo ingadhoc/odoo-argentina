@@ -440,7 +440,11 @@ class TestPaymentWithholdingMultimoneda(TestArCommon):
         for rate, net in ((1_400.0, 1_000), (1_403.37, 1_000), (1_411.11, 987.65)):
             self._set_usd_rate(rate)
             invoice = self._create_invoice(net, self.usd, invoice_date=old_date)
-            payment = self._create_payment(self.bank_ars, invoice)
+            ctx = invoice.line_ids.action_register_payment()["context"]
+            with Form(self.env["account.payment"].with_context(**ctx)) as form:
+                form.journal_id = self.bank_ars
+                form.l10n_ar_fiscal_position_id = self.fp_iibb
+            payment = form.record
             expected = (payment.selected_debt - payment.destination_currency_withholding_amount) * rate
             self.assertAlmostEqual(payment.amount, expected, places=2, msg=f"rate {rate}")
             self.assertAlmostEqual(payment.amount_exact, expected, places=2, msg=f"rate {rate}")

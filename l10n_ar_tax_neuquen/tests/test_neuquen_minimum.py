@@ -1,183 +1,119 @@
-from odoo import Command
-from odoo.addons.l10n_ar_withholding.tests.test_withholding_ar_ri import TestArWithholdingArRi
+from odoo.addons.l10n_ar_tax.tests.common import L10nArTaxPaymentCommon
 from odoo.tests import tagged
 
 
-@tagged("-at_install", "post_install")
-class TestNeuquenMinimum(TestArWithholdingArRi):
-    """Tests de aceptación del mínimo sujeto a retención de IIBB Neuquén.
+@tagged("post_install_l10n", "post_install", "-at_install")
+class TestNeuquenMinimum(L10nArTaxPaymentCommon):
+    """Acceptance tests of the IIBB base minimum of Neuquén.
 
-    En Neuquén el mínimo (campo "Minimum Base" / ``l10n_ar_base_minimum_threshold``) se
-    evalúa por comprobante: se compara contra el neto de CADA factura, no contra la suma
-    de las bases (Res. Gral. 276/DPR/17, art. 10). El módulo solo cambia el caso de pago
-    de 2+ facturas; los pagos de una sola factura quedan como el comportamiento nativo.
+    The minimum ("Minimum Base" / ``l10n_ar_base_minimum_threshold``) is evaluated per document: it is
+    compared against the base of EACH invoice, not against the summed base (Res. Gral. 276/DPR/17,
+    art. 10). The module changes the payment of two or more invoices and the partial payment. On a payment
+    of a single invoice the amount withheld is the native one, and the base is 0 when the invoice does not
+    reach the minimum (the invoice is out of the base, see test_04).
     """
 
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
         cls.neuquen = cls.env.ref("base.state_ar_q")
-        cls.wth_seq_nqn = cls.env["ir.sequence"].create(
-            {"implementation": "standard", "name": "wth neuquen test", "padding": 8, "number_increment": 1}
+        cls.tax_iibb_nqn = cls._create_withholding_tax(
+            "IIBB Neuquén 2%",
+            -2,
+            l10n_ar_withholding_tax_type="iibb_untaxed",
+            l10n_ar_state_id=cls.neuquen.id,
+            l10n_ar_base_minimum_threshold=300000,
         )
-        cls.tax_iibb_nqn = cls.tax_wth_test_1.copy(
-            default={
-                "name": "IIBB Neuquén 2%",
-                "amount": 2,
-                "l10n_ar_tax_type": "iibb_untaxed",
-                "l10n_ar_state_id": cls.neuquen.id,
-                "l10n_ar_withholding_sequence_id": cls.wth_seq_nqn.id,
-                "l10n_ar_non_taxable_amount": 0,
-                "l10n_ar_payment_minimum_threshold": 0,
-                "l10n_ar_base_minimum_threshold": 300000,
-                "l10n_ar_minimum_threshold": 0,
-            }
-        )
-        # Control: misma config pero sin jurisdicción Neuquén
-        cls.tax_iibb_no_nqn = cls.tax_iibb_nqn.copy(
-            default={"name": "IIBB Otra Jurisdicción 2%", "l10n_ar_state_id": False}
+        # same configuration on another jurisdiction: the native computation sums the bases
+        cls.tax_iibb_caba = cls._create_withholding_tax(
+            "IIBB Otra Jurisdicción 2%",
+            -2,
+            l10n_ar_withholding_tax_type="iibb_untaxed",
+            l10n_ar_state_id=cls.env.ref("base.state_ar_c").id,
+            l10n_ar_base_minimum_threshold=300000,
         )
 
-    def _make_vendor_invoice(self, price_unit, doc_number):
-        invoice = self.env["account.move"].create(
-            {
-                "move_type": "in_invoice",
-                "date": "2023-01-01",
-                "invoice_date": "2023-01-01",
-                "partner_id": self.res_partner_adhoc.id,
-                "invoice_line_ids": [
-                    Command.create(
-                        {
-                            "product_id": self.product_a.id,
-                            "price_unit": price_unit,
-                            "tax_ids": [Command.set(self.tax_21.ids)],
-                        }
-                    )
-                ],
-                "l10n_latam_document_number": doc_number,
-            }
+    def _payment_of(self, bills, tax, **kwargs):
+        return self._create_payment(bills, tax, post=False, **kwargs)
+
+    # --- payment of two or more invoices: the minimum goes per invoice, not over the sum ---
+
+    def test_01_two_invoices_min_per_invoice(self):
+        """Bill A untaxed 250.000 (< 300.000) and bill B untaxed 350.000 (> 300.000), paid together.
+        The native computation would sum them (600.000 > 300.000) and withhold over everything; in
+        Neuquén only B is withheld: base 350.000, 2% = 7.000."""
+        bills = self._create_bill(250000.0, "6-11") + self._create_bill(350000.0, "6-12")
+        self._assert_withholding(self._payment_of(bills, self.tax_iibb_nqn), self.tax_iibb_nqn, 350000.0, 7000.0)
+
+    def test_02_two_invoices_both_below(self):
+        """Two bills below the minimum (250.000 and 280.000): nothing is withheld, even though the sum
+        (530.000) is over it."""
+        bills = self._create_bill(250000.0, "6-21") + self._create_bill(280000.0, "6-22")
+        self._assert_withholding(self._payment_of(bills, self.tax_iibb_nqn), self.tax_iibb_nqn, 0.0, 0.0)
+
+    def test_03_two_invoices_both_above(self):
+        """Two bills over the minimum (350.000 and 400.000): both are withheld, base 750.000, 2% = 15.000."""
+        bills = self._create_bill(350000.0, "6-31") + self._create_bill(400000.0, "6-32")
+        self._assert_withholding(self._payment_of(bills, self.tax_iibb_nqn), self.tax_iibb_nqn, 750000.0, 15000.0)
+
+    # --- a single invoice keeps the native behaviour ---
+
+    def test_04_single_invoice_below(self):
+        """One bill of 250.000 < 300.000: nothing is withheld. The invoice does not qualify, so it is out
+        of the base as well (the native computation leaves the base at 250.000 and the gate voids it)."""
+        self._assert_withholding(
+            self._payment_of(self._create_bill(250000.0, "5-4"), self.tax_iibb_nqn), self.tax_iibb_nqn, 0.0, 0.0
         )
-        invoice.action_post()
-        return invoice
 
-    def _withholding_for(self, invoices, tax):
-        """Crea un pago que cancela `invoices` y su línea de retención `tax`, dejando que
-        base_amount se calcule desde to_pay_move_line_ids (sin fijarlo a mano)."""
-        payable_lines = invoices.line_ids.filtered(lambda l: l.account_type == "liability_payable")
-        payment = self.env["account.payment"].create(
-            {
-                "payment_type": "outbound",
-                "partner_type": "supplier",
-                "partner_id": invoices[0].partner_id.id,
-                "amount": sum(invoices.mapped("amount_total")),
-                "date": "2023-01-01",
-                "journal_id": self.company_data["default_journal_bank"].id,
-            }
+    def test_05_single_invoice_above(self):
+        """One bill of 350.000 > 300.000: 2% = 7.000, and ``ref`` shows the computation."""
+        line = self._assert_withholding(
+            self._payment_of(self._create_bill(350000.0, "5-5"), self.tax_iibb_nqn), self.tax_iibb_nqn, 350000.0, 7000.0
         )
-        payment.to_pay_move_line_ids = [Command.set(payable_lines.ids)]
-        wth = self.env["l10n_ar.payment.withholding"].create({"payment_id": payment.id, "tax_id": tax.id})
-        return wth
+        self.assertTrue(line.ref, "ref shows the computation of the withholding")
+        self.assertIn("2.0%", line.ref)
 
-    # ─── Caso 3: pago de 2+ facturas → mínimo por factura, no sobre la suma ─────
+    # --- another jurisdiction: the bases are summed, as Odoo does ---
 
-    def test_01_neuquen_two_invoices_min_per_invoice(self):
-        """Factura A neto 250.000 (< 300.000) + Factura B neto 350.000 (> 300.000),
-        pagadas juntas. Nativo sumaría (600.000 > 300.000 → retiene sobre todo). En
-        Neuquén solo se retiene sobre B: base 350.000, 2% = 7.000."""
-        inv_a = self._make_vendor_invoice(250000.0, "6-11")
-        inv_b = self._make_vendor_invoice(350000.0, "6-12")
-        wth = self._withholding_for(inv_a + inv_b, self.tax_iibb_nqn)
-        self.assertEqual(wth.base_amount, 350000.0, "Base = solo el neto de la factura que supera el mínimo")
-        self.assertEqual(wth.amount, 7000.0, "2% de 350.000 = 7.000 (sin sumar la factura de 250.000)")
+    def test_06_other_jurisdiction_sums_bases(self):
+        """The same two bills (250.000 + 350.000) on another jurisdiction: the bases are summed
+        (600.000 > 300.000) and 2% = 12.000 is withheld."""
+        bills = self._create_bill(250000.0, "6-61") + self._create_bill(350000.0, "6-62")
+        self._assert_withholding(self._payment_of(bills, self.tax_iibb_caba), self.tax_iibb_caba, 600000.0, 12000.0)
 
-    def test_02_neuquen_two_invoices_both_below(self):
-        """Dos facturas, ambas por debajo del mínimo (250.000 y 280.000) → no retiene,
-        aunque la suma (530.000) supere el mínimo."""
-        inv_a = self._make_vendor_invoice(250000.0, "6-21")
-        inv_b = self._make_vendor_invoice(280000.0, "6-22")
-        wth = self._withholding_for(inv_a + inv_b, self.tax_iibb_nqn)
-        self.assertEqual(wth.base_amount, 0.0)
-        self.assertEqual(wth.amount, 0.0, "Ninguna factura supera el mínimo → sin retención")
+    # --- partial payment of an invoice over the minimum: prorated ---
 
-    def test_03_neuquen_two_invoices_both_above(self):
-        """Dos facturas, ambas por encima del mínimo (350.000 y 400.000) → retiene sobre
-        la suma de ambas: base 750.000, 2% = 15.000."""
-        inv_a = self._make_vendor_invoice(350000.0, "6-31")
-        inv_b = self._make_vendor_invoice(400000.0, "6-32")
-        wth = self._withholding_for(inv_a + inv_b, self.tax_iibb_nqn)
-        self.assertEqual(wth.base_amount, 750000.0)
-        self.assertEqual(wth.amount, 15000.0)
+    def test_07_partial_payment_of_qualifying_invoice_prorates(self):
+        """Half of a bill of 350.000 (over the minimum) is paid. The base goes down to the proportional
+        (175.000, below the minimum), and as the invoice qualifies it is withheld: 2% = 3.500."""
+        bill = self._create_bill(350000.0, "6-71")
+        payment = self._payment_of(bill, self.tax_iibb_nqn, to_pay_amount=bill.amount_total / 2)
+        self._assert_withholding(payment, self.tax_iibb_nqn, 175000.0, 3500.0)
 
-    # ─── Factura única: se mantiene el comportamiento nativo ───────────────────
+    def test_08_partial_payment_other_jurisdiction_blocks(self):
+        """The same partial payment on another jurisdiction: the native base gate voids the withholding
+        (175.000 <= 300.000)."""
+        bill = self._create_bill(350000.0, "6-81")
+        payment = self._payment_of(bill, self.tax_iibb_caba, to_pay_amount=bill.amount_total / 2)
+        self._assert_withholding(payment, self.tax_iibb_caba, 175000.0, 0.0)
 
-    def test_04_neuquen_single_invoice_below(self):
-        """Una factura neto 250.000 < 300.000 → no retiene (igual que nativo)."""
-        inv = self._make_vendor_invoice(250000.0, "5-4")
-        wth = self._withholding_for(inv, self.tax_iibb_nqn)
-        self.assertEqual(wth.amount, 0.0)
+    # --- a posted payment keeps its withholding ---
 
-    def test_05_neuquen_single_invoice_above(self):
-        """Una factura neto 350.000 > 300.000 → retiene 2% = 7.000 (igual que nativo)."""
-        inv = self._make_vendor_invoice(350000.0, "5-5")
-        wth = self._withholding_for(inv, self.tax_iibb_nqn)
-        self.assertEqual(wth.base_amount, 350000.0)
-        self.assertEqual(wth.amount, 7000.0)
-        # El campo ref muestra el cálculo del importe retenido (como ganancias).
-        self.assertTrue(wth.ref, "ref debe mostrar el cálculo de la retención")
-        self.assertIn("2.0%", wth.ref)
-
-    # ─── Control: sin Neuquén se suman las bases (comportamiento nativo) ───────
-
-    def test_06_non_neuquen_sums_bases(self):
-        """Mismas dos facturas (250.000 + 350.000) con jurisdicción distinta de Neuquén:
-        el nativo suma las bases (600.000 > 300.000) y retiene sobre el total: 2% = 12.000."""
-        inv_a = self._make_vendor_invoice(250000.0, "6-61")
-        inv_b = self._make_vendor_invoice(350000.0, "6-62")
-        wth = self._withholding_for(inv_a + inv_b, self.tax_iibb_no_nqn)
-        self.assertEqual(wth.base_amount, 600000.0)
-        self.assertEqual(wth.amount, 12000.0)
-
-    # ─── Pago parcial de una factura que supera el mínimo → prorrateo ──────────
-
-    def test_07_neuquen_partial_payment_qualifying_prorates(self):
-        """Pago parcial (50%) de una factura de neto 350.000 (> mínimo). La base baja al
-        proporcional (175.000, < mínimo), pero como la factura supera el mínimo se
-        retiene prorrateado: 2% de 175.000 = 3.500 (el nativo lo anularía)."""
-        inv = self._make_vendor_invoice(350000.0, "6-71")
-        wth = self._withholding_for(inv, self.tax_iibb_nqn)
-        wth.base_amount = 175000.0  # base proporcional de un pago del 50%
-        wth._compute_amount()
-        self.assertEqual(wth.amount, 3500.0, "Prorrateo: 2% de 175.000 = 3.500")
-
-    def test_08_non_neuquen_partial_payment_blocks(self):
-        """Mismo escenario con jurisdicción distinta de Neuquén: el gate de base nativo
-        anula la retención (175.000 <= 300.000) → 0."""
-        inv = self._make_vendor_invoice(350000.0, "6-81")
-        wth = self._withholding_for(inv, self.tax_iibb_no_nqn)
-        wth.base_amount = 175000.0
-        wth._compute_amount()
-        self.assertEqual(wth.amount, 0.0)
-
-    # ─── Pago publicado: el recálculo no vuelve a restar las facturas bajo el mínimo ─
-
-    def test_09_neuquen_posted_payment_keeps_base_on_recompute(self):
-        """Pago publicado de A (250.000, < mínimo) + B (350.000) con base 350.000. Se desconcilia
-        A, que vuelve a tener residual, y se fuerza el recálculo (como un script de upgrade):
-        la base guardada no debe volver a descontar A (quedaría en 100.000)."""
-        inv_a = self._make_vendor_invoice(250000.0, "6-91")
-        inv_b = self._make_vendor_invoice(350000.0, "6-92")
-        wth = self._withholding_for(inv_a + inv_b, self.tax_iibb_nqn)
-        self.assertEqual(wth.base_amount, 350000.0)
-        payment = wth.payment_id
-        payment.amount = payment.to_pay_amount - payment.withholdings_amount
+    def test_09_posted_payment_keeps_base_on_recompute(self):
+        """A posted payment of A (250.000, below) and B (350.000) withholds over 350.000. Unreconciling A
+        gives it a residual again: forcing a recomputation must not take A out a second time."""
+        bill_a = self._create_bill(250000.0, "6-91")
+        bill_b = self._create_bill(350000.0, "6-92")
+        payment = self._payment_of(bill_a + bill_b, self.tax_iibb_nqn)
+        line = self._assert_withholding(payment, self.tax_iibb_nqn, 350000.0, 7000.0)
         payment.action_post()
-        base_amount, amount = wth.base_amount, wth.amount
+        base_amount, amount = line.base_amount, line.amount
 
-        inv_a.line_ids.filtered(lambda l: l.account_type == "liability_payable").remove_move_reconcile()
-        self.assertFalse(inv_a.currency_id.is_zero(inv_a.amount_residual))
+        bill_a.line_ids.filtered(lambda x: x.account_type == "liability_payable").remove_move_reconcile()
+        self.assertFalse(bill_a.currency_id.is_zero(bill_a.amount_residual))
         self.env.invalidate_all()
-        wth.modified(["tax_id"])
+        line.modified(["tax_id"])
         self.env.flush_all()
 
-        self.assertEqual(wth.base_amount, base_amount)
-        self.assertEqual(wth.amount, amount)
+        self.assertEqual(line.base_amount, base_amount)
+        self.assertEqual(line.amount, amount)

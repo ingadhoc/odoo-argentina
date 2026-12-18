@@ -9,6 +9,9 @@
                 <div class="alert alert-warning" role="alert" invisible="invoice_date or not perceptions_fiscal_positon">
                     Esta utilizando la posición fiscal <strong>"<field name="fiscal_position_id" options="{'no_open': True}" readonly="1"/>"</strong> que tiene impuestos de percepciones. Como las alicuotas podrían variar según la fecha del comprobante, cambiar la fecha o validar la factura re-computará los impuestos.
                 </div>
+                <div class="alert alert-info" role="alert" invisible="not l10n_ar_credit_note_perception_info">
+                    <field name="l10n_ar_credit_note_perception_info"/>
+                </div>
             </header>
         </field>
     </record>

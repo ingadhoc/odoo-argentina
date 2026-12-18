@@ -73,8 +73,8 @@ class TestCreditNotePerceptionRules(TestArWithholdingArRi):
             vals.update({"invoice_date": date, "date": date})
         return cls.env["account.move"].create(vals)
 
-    def _reverse_invoice(self, months_after, price_unit=None, invoice=None):
-        """Reverse the invoice and, for a partial refund, edit the price as the form would."""
+    def _reverse_invoice(self, months_after, price_unit=None, invoice=None, quantity=None):
+        """Reverse the invoice and, for a partial refund, edit the price (and quantity) as the form would."""
         invoice = invoice or self.invoice
         refund_date = self.invoice_date + relativedelta(months=months_after)
         wizard = (
@@ -85,7 +85,8 @@ class TestCreditNotePerceptionRules(TestArWithholdingArRi):
         refund = self.env["account.move"].browse(wizard.refund_moves()["res_id"])
         if price_unit:
             line = refund.invoice_line_ids
-            refund.write({"invoice_line_ids": [Command.update(line.id, {"price_unit": price_unit})]})
+            vals = {"price_unit": price_unit} | ({"quantity": quantity} if quantity else {})
+            refund.write({"invoice_line_ids": [Command.update(line.id, vals)]})
         return refund
 
     def _manual_refund(self, months_after):
@@ -111,6 +112,11 @@ class TestCreditNotePerceptionRules(TestArWithholdingArRi):
             (
                 "NC parcial: sin percepciones",
                 lambda: self._reverse_invoice(1, price_unit=500.0),
+                self.perc_caba.browse(),
+            ),
+            (
+                "NC por el mismo importe con el doble de unidades a mitad de precio: no anula la factura",
+                lambda: self._reverse_invoice(1, price_unit=500.0, quantity=2.0),
                 self.perc_caba.browse(),
             ),
             (
@@ -227,6 +233,47 @@ class TestCreditNotePerceptionRules(TestArWithholdingArRi):
             refund.write({"invoice_line_ids": [Command.update(line.id, {"price_unit": 1000.0})]})
             self.assertEqual(refund.invoice_line_ids.tax_ids & self.perceptions, self.perceptions)
             self.assertEqual(refund.line_ids.tax_line_id & self.perceptions, self.perceptions)
+
+    def test_total_credit_note_after_partial_one_debited_back(self):
+        """An invoice with a partial credit note (e.g. a commission) that is cancelled with a debit note can still be
+        fully refunded, with its perceptions; without the debit note, it cannot."""
+        if "debit_origin_id" not in self.env["account.move"]._fields:
+            self.skipTest("account_debit_note is not installed")
+        invoice = self._create_document("out_invoice", self.invoice_date)
+        invoice.action_post()
+        commission = self._reverse_invoice(1, price_unit=100.0, invoice=invoice)
+        commission.action_post()
+        with self.subTest("Con la NC de comisión vigente: no es anulación total"):
+            refund = self._reverse_invoice(1, invoice=invoice)
+            self.assertFalse(refund.invoice_line_ids.tax_ids & self.perceptions)
+            self.assertIn("No anula totalmente", refund.l10n_ar_credit_note_perception_info)
+            refund.button_cancel()
+
+        debit = self._create_document("out_invoice", self.invoice_date + relativedelta(months=1), taxes=self.tax_21)
+        debit.write(
+            {
+                "debit_origin_id": commission.id,
+                "invoice_line_ids": [Command.update(debit.invoice_line_ids.id, {"price_unit": 100.0})],
+            }
+        )
+        debit.action_post()
+        with self.subTest("Con la NC de comisión anulada por una ND: anulación total con percepciones"):
+            refund = self._reverse_invoice(1, invoice=invoice)
+            self.assertEqual(refund.invoice_line_ids.tax_ids & self.perceptions, self.perceptions)
+            self.assertIn("Anula totalmente", refund.l10n_ar_credit_note_perception_info)
+
+    def test_credit_note_perception_info(self):
+        """The credit note explains what the rules decided."""
+        self.assertIn("Anula totalmente", self._reverse_invoice(1).l10n_ar_credit_note_perception_info)
+        self.assertIn("fuera del plazo de AGIP", self._reverse_invoice(3).l10n_ar_credit_note_perception_info)
+        partial = self._reverse_invoice(1, price_unit=500.0)
+        self.assertIn("No anula totalmente", partial.l10n_ar_credit_note_perception_info)
+        self.assertNotIn("cargada a mano", partial.l10n_ar_credit_note_perception_info)
+        line = partial.invoice_line_ids
+        partial.write({"invoice_line_ids": [Command.update(line.id, {"tax_ids": [Command.link(self.perc_arba.id)]})]})
+        self.assertIn("cargada a mano", partial.l10n_ar_credit_note_perception_info)
+        self.env["ir.config_parameter"].sudo().set_param("l10n_ar_tax.credit_note_perception_rules", "False")
+        self.assertFalse(self._reverse_invoice(1).l10n_ar_credit_note_perception_info)
 
     def test_credit_note_manual_does_not_look_for_agip_arba(self):
         """On a credit note the rules decide AGIP and ARBA, so the recompute does not look them up (padron)."""

@@ -1,6 +1,6 @@
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools import str2bool
+from odoo.tools import float_round, str2bool
 
 # Jurisdiction codes of AGIP (CABA) and ARBA (Buenos Aires)
 AGIP_ARBA = ("901", "902")
@@ -13,6 +13,10 @@ class AccountMove(models.Model):
 
     perceptions_fiscal_positon = fields.Boolean(
         compute="_compute_perceptions_fiscal_position",
+    )
+    l10n_ar_credit_note_perception_info = fields.Char(
+        compute="_compute_l10n_ar_credit_note_perception_info",
+        help="Por qué la NC lleva o no las percepciones de AGIP y ARBA (reglas de percepciones en NC).",
     )
 
     @api.depends(
@@ -28,6 +32,47 @@ class AccountMove(models.Model):
             move.perceptions_fiscal_positon = bool(
                 move.fiscal_position_id.l10n_ar_tax_ids.filtered(lambda x: x.tax_type == "perception")
             )
+
+    @api.depends(
+        "move_type",
+        "state",
+        "partner_id",
+        "invoice_date",
+        "reversed_entry_id",
+        "fiscal_position_id",
+        "invoice_line_ids.product_id",
+        "invoice_line_ids.quantity",
+        "invoice_line_ids.price_subtotal",
+        "invoice_line_ids.tax_ids",
+    )
+    def _compute_l10n_ar_credit_note_perception_info(self):
+        """Explica en la NC lo que decidieron las reglas de percepciones, para que no parezca que se borraron solas."""
+        self.l10n_ar_credit_note_perception_info = False
+        for move in self._l10n_ar_credit_note_drafts():
+            manual = move.invoice_line_ids.tax_ids.filtered(move._l10n_ar_is_restricted_perception)
+            if not (move.perceptions_fiscal_positon or manual):
+                continue
+            invoice = move._l10n_ar_get_total_refund_invoice()
+            if not invoice:
+                info = _(
+                    "No anula totalmente una factura, así que no lleva percepciones de AGIP ni de ARBA. Para llevarlas, "
+                    "tiene que devolver cada línea de la factura con la misma cantidad y subtotal, y la factura no puede "
+                    "tener otra nota de crédito publicada (salvo que esté anulada con una nota de débito)."
+                )
+                if manual:
+                    info += " " + _(
+                        "Tiene una percepción de AGIP o ARBA cargada a mano: esas jurisdicciones solo admiten "
+                        "devolverla en una anulación total (ARBA, también para corregir una percepción mal liquidada)."
+                    )
+            elif not move._l10n_ar_credit_note_in_agip_term(invoice):
+                info = _(
+                    "Anula totalmente la factura %s, pero está fuera del plazo de AGIP (el mes de la factura y los dos "
+                    "siguientes): no lleva la percepción de AGIP. La de ARBA, sí.",
+                    invoice.display_name,
+                )
+            else:
+                info = _("Anula totalmente la factura %s: lleva sus percepciones de AGIP y ARBA.", invoice.display_name)
+            move.l10n_ar_credit_note_perception_info = info
 
     @api.depends("partner_id", "partner_shipping_id", "company_id")
     def _compute_fiscal_position_id(self):
@@ -173,9 +218,7 @@ class AccountMove(models.Model):
         if not self._l10n_ar_credit_note_perception_rules_enabled():
             return
 
-        def is_restricted(tax):
-            # IIBB perception (tribute code 07) of CABA or Buenos Aires
-            return tax.l10n_ar_tribute_afip_code == "07" and tax.l10n_ar_state_id.jurisdiction_code in AGIP_ARBA
+        is_restricted = self._l10n_ar_is_restricted_perception
 
         for move in self.filtered(lambda x: x.move_type == "out_refund" and x.state == "draft"):
             invoice = move._l10n_ar_get_total_refund_invoice()
@@ -206,6 +249,11 @@ class AccountMove(models.Model):
                 # Write through the move so its tax lines follow the new line taxes, without running the rules again
                 move.with_context(l10n_ar_skip_credit_note_rules=True).write({"invoice_line_ids": commands})
 
+    @api.model
+    def _l10n_ar_is_restricted_perception(self, tax):
+        """Percepción de IIBB (código de tributo 07) de AGIP o ARBA."""
+        return tax.l10n_ar_tribute_afip_code == "07" and tax.l10n_ar_state_id.jurisdiction_code in AGIP_ARBA
+
     def _l10n_ar_refunded_invoice_line(self, line, invoice):
         """Línea de 'invoice' que anula la línea 'line' de esta NC: la de la misma línea de pedido de venta, o si no
         la del mismo producto y descripción, o si no la del mismo producto. Vacío si no hay ninguna (o si la línea no
@@ -222,8 +270,8 @@ class AccountMove(models.Model):
 
     def _l10n_ar_credit_note_allows_perception(self, tax, invoice):
         """Indica si la percepción 'tax' de AGIP o ARBA corresponde en esta NC, que anula totalmente 'invoice'.
-        - AGIP (CABA): hasta 2 períodos mensuales siguientes a la factura (R. 312/DGR/2012 art. 21).
-        - ARBA: sin plazo (RN 320/B/2011 art. 2).
+        - AGIP (CABA): hasta 2 períodos mensuales siguientes a la factura (Res. 352/AGIP/2022 arts. 20 y 21).
+        - ARBA: sin plazo (RN 10/2008 art. 2).
         """
         self.ensure_one()
         if tax.l10n_ar_state_id.jurisdiction_code == "901":
@@ -239,9 +287,10 @@ class AccountMove(models.Model):
         return months <= 2
 
     def _l10n_ar_get_total_refund_invoice(self):
-        """Factura que esta NC anula totalmente: del mismo contacto, posteada, con el mismo importe sin impuestos y
-        sin otra NC posteada. Es la factura revertida o, si la NC no viene de una reversión, la más reciente de las
-        facturas de las mismas líneas de pedido de venta (vacío si el módulo sale no está instalado).
+        """Factura que esta NC anula totalmente: del mismo contacto, posteada, con las mismas líneas (ver
+        _l10n_ar_lines_key) y sin otra NC posteada que siga vigente (ver _l10n_ar_debited_back). Es la factura
+        revertida o, si la NC no viene de una reversión, la más reciente de las facturas de las mismas líneas de pedido
+        de venta (vacío si el módulo sale no está instalado).
         """
         self.ensure_one()
         if self.reversed_entry_id:
@@ -256,10 +305,39 @@ class AccountMove(models.Model):
             # A sale can invoice in another company: that invoice is not the one this credit note refunds
             and m.company_id.root_id == self.company_id.root_id
             and m.partner_id == self.partner_id
+            and m.currency_id == self.currency_id
             and self.currency_id.is_zero(m.amount_untaxed - self.amount_untaxed)
-            and not m.reversal_move_ids.filtered(lambda r: r.state == "posted" and r != self)
+            and self._l10n_ar_lines_key() == m._l10n_ar_lines_key()
+            and not m.reversal_move_ids.filtered(
+                lambda r: r.state == "posted" and r != self and not r._l10n_ar_debited_back()
+            )
         )
         return invoices.sorted(lambda m: (m.invoice_date, m.id), reverse=True)[:1]
+
+    def _l10n_ar_debited_back(self):
+        """Si esta NC quedó anulada por notas de débito posteadas por su mismo importe sin impuestos. Ej.: la NC
+        parcial por comisión que se anula con una ND para después anular toda la factura con una NC total.
+        """
+        self.ensure_one()
+        if "debit_note_ids" not in self._fields:
+            return False
+        debited = sum(self.debit_note_ids.filtered(lambda d: d.state == "posted").mapped("amount_untaxed"))
+        return self.currency_id.compare_amounts(debited, self.amount_untaxed) >= 0
+
+    def _l10n_ar_lines_key(self):
+        """Producto, cantidad y subtotal de cada línea. Una NC anula totalmente una factura si le devuelve cada línea
+        tal cual: por el mismo importe con otras cantidades y precios (ej. el doble de unidades a mitad de precio) no.
+        """
+        self.ensure_one()
+        digits = self.env["decimal.precision"].precision_get("Product Unit of Measure")
+        return sorted(
+            (
+                line.product_id.id,
+                float_round(line.quantity, precision_digits=digits),
+                self.currency_id.round(line.price_subtotal),
+            )
+            for line in self.invoice_line_ids.filtered(lambda x: x.display_type == "product")
+        )
 
     def copy(self, default=None):
         """Re computamos las percepciones al duplicar una factura porque puede ser que la factura venga de otro periodo

@@ -64,6 +64,11 @@ Set the system parameter `l10n_ar_tax.credit_note_perception_rules` to `True` (a
 
 On total credit notes, each line takes the AGIP/ARBA perceptions of the invoice line it refunds, without recomputing them.
 
+The rules propose the perceptions when the credit note is created. They run again only if the invoice it totally refunds changes, or if it enters or leaves the AGIP term:
+
+- An AGIP/ARBA perception added or removed by hand is kept when saving and posting.
+- The exception is the save in which the rules run (on creation, or when one of those conditions changes, e.g. from total to partial): AGIP and ARBA are left as the rules say, even if they were changed by hand. Changes made after that save are kept.
+
 ## Usage
 
 - Withholdings are automatically calculated when creating payments based on the partner's fiscal position.

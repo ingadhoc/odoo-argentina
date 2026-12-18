@@ -25,7 +25,14 @@
     "license": "AGPL-3",
     "category": "Accounting & Finance",
     "data": [
+<<<<<<< 63838f28dc41de5ac844ee95ab228221acc89f1a
         "security/ir.access.csv",
+||||||| 541a5dd668e809e90fde80bb89e5308cb917e412
+        "security/ir.model.access.csv",
+=======
+        "security/ir.model.access.csv",
+        "security/ir_rule.xml",
+>>>>>>> 5a3bf3d6b0d9120aaa2439e6183ccab9263af2c5
         "data/ir_cron_data.xml",
         "views/report_withholding_certificate_templates.xml",
         "views/account_payment_view.xml",

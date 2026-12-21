@@ -267,6 +267,8 @@ class AccountMove(models.Model):
         """
         recs = super().copy(default=default)
         recs._l10n_ar_recompute_fiscal_position_taxes()
+        # A copy (e.g. a reversal) is a new credit note: the rules propose its perceptions
+        recs._l10n_ar_apply_credit_note_perception_rules()
         return recs
 
     def button_draft(self):

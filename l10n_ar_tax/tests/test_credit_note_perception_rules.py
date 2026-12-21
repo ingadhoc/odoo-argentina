@@ -201,7 +201,10 @@ class TestCreditNotePerceptionRules(TestArWithholdingArRi):
         """The rules run again only when what they decide on changes: an AGIP/ARBA perception the user adds or
         removes by hand is kept when editing other things and when posting."""
         with self.subTest("NC parcial: la percepción agregada a mano queda, también al validarla"):
-            refund = self._reverse_invoice(1, price_unit=500.0)
+            # Own invoice: posting this credit note leaves the shared invoice with a posted credit note
+            invoice = self._create_document("out_invoice", self.invoice_date)
+            invoice.action_post()
+            refund = self._reverse_invoice(1, price_unit=500.0, invoice=invoice)
             self.assertFalse(refund.invoice_line_ids.tax_ids & self.perceptions)
             line = refund.invoice_line_ids
             refund.write(

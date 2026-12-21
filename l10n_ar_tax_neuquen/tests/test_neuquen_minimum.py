@@ -8,9 +8,9 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
 
     The minimum ("Minimum Base" / ``l10n_ar_base_minimum_threshold``) is evaluated per document: it is
     compared against the base of EACH invoice, not against the summed base (Res. Gral. 276/DPR/17,
-    art. 10). The module changes the payment of two or more invoices and the partial payment. On a payment
-    of a single invoice the amount withheld is the native one, and the base is 0 when the invoice does not
-    reach the minimum (the invoice is out of the base, see test_04).
+    art. 10). It changes the payment of two or more invoices, and the partial payment of one that qualifies
+    (the native computation would void it, see test_07). An invoice that does not reach the minimum is taken
+    out of the base, so the base is 0 where the native one would show the invoice (see test_04 and test_10).
     """
 
     @classmethod
@@ -117,3 +117,11 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
 
         self.assertEqual(line.base_amount, base_amount)
         self.assertEqual(line.amount, amount)
+
+    def test_10_partial_payment_of_non_qualifying_invoice_keeps_base_at_zero(self):
+        """Half of a bill of 250.000 (below the minimum) is paid. The invoice is out of the base, and what
+        is left of it must not go below zero: in 20 a negative base breaks the payment with a UserError
+        (l10n_account_withholding_tax/models/account_withholding_line.py:297), which 19 did not have."""
+        bill = self._create_bill(250000.0, "6-101")
+        payment = self._payment_of(bill, self.tax_iibb_nqn, to_pay_amount=bill.amount_total / 2)
+        self._assert_withholding(payment, self.tax_iibb_nqn, 0.0, 0.0)

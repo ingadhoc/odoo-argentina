@@ -32,6 +32,15 @@ Este módulo implementa:
   retención cuando el proporcional queda por debajo del mínimo; para Neuquén no se
   anula, porque la factura sí supera el mínimo (misma lógica que aplica ganancias).
 
+* Cuando el pago cancela una factura **en parte**, de la base sale lo que el pago cancela
+  de esa factura, no su deuda entera. Odoo cancela todas las facturas seleccionadas y deja
+  corta la última por vencimiento: si la que queda corta es una que no llega al mínimo, de
+  la base sale solo la parte que se paga de ella, y las facturas que sí lo superan siguen
+  reteniendo enteras.
+
+* Si el impuesto tiene un **ratio** (se retiene sobre una parte de la base), lo que sale de
+  la base por no llegar al mínimo se reduce con el mismo ratio.
+
 * Refleja lo dispuesto por la Res. Gral. 276/DPR/17 (art. 10): el importe mínimo
   sujeto a retención debe analizarse sobre la base imponible correspondiente a cada
   comprobante. La base comparada es el neto para impuestos *IIBB Untaxed* (IVA

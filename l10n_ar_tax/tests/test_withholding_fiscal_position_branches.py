@@ -60,7 +60,7 @@ class TestWithholdingFiscalPositionBranches(TestArCommon):
             .with_user(user)
             .with_context(allowed_company_ids=branch.ids, dynamic_fiscal_position_id=position.id)
         )
-        # the parent company must be read from the database, where the record rules apply
+        # any read of the parent company must hit the database, where the record rules apply
         self.env.invalidate_all()
         self.assertIn(self.tax_21.id, [tax_id for tax_id, _name in taxes.name_search("", limit=None)])
         self.env.invalidate_all()

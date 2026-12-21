@@ -3,6 +3,8 @@ from collections import defaultdict
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from .account_move import AGIP_ARBA
+
 
 class AccountMoveLine(models.Model):
     _inherit = "account.move.line"
@@ -24,8 +26,15 @@ class AccountMoveLine(models.Model):
         # partner ni fecha y estos datos son necesarios para computar correctamente la alicuota
         if self.move_id.is_sale_document(include_receipts=True) and self.move_id.fiscal_position_id.l10n_ar_tax_ids:
             date = self.move_id.date if not self.move_id.reversed_entry_id else self.move_id.reversed_entry_id.date
+            # On credit notes with the rules active, AGIP and ARBA are decided by the rules, not by the fiscal position
+            skip = (
+                AGIP_ARBA
+                if self.move_id.move_type == "out_refund"
+                and self.move_id._l10n_ar_credit_note_perception_rules_enabled()
+                else ()
+            )
             taxes += self.move_id.fiscal_position_id._l10n_ar_add_taxes(
-                self.partner_id, self.company_id, date, "perception"
+                self.partner_id, self.company_id, date, "perception", exclude_jurisdictions=skip
             )
         return taxes
 

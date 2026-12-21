@@ -1,6 +1,6 @@
 from odoo import Command
 from odoo.addons.l10n_ar.tests.common import TestArCommon
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 
 
 @tagged("-at_install", "post_install")
@@ -44,3 +44,25 @@ class TestWithholdingFiscalPositionBranches(TestArCommon):
         self.assertEqual(self._allowed_scopes(self.parent), {"all", "legal_entity", "none"})
         self.assertEqual(self._allowed_scopes(self.same_entity_branch), {"all", "legal_entity"})
         self.assertEqual(self._allowed_scopes(self.auxiliary_branch), {"all"})
+
+    def test_branch_user_without_parent_access_uses_shared_position(self):
+        """A user that only works in a branch can pick taxes and map them with a position the parent shares."""
+        branch = self.auxiliary_branch
+        user = new_test_user(
+            self.env,
+            login="branch_only_user",
+            groups="account.group_account_invoice",
+            company_id=branch.id,
+            company_ids=[Command.set(branch.ids)],
+        )
+        position = self.positions["all"].with_user(user).with_context(allowed_company_ids=branch.ids)
+        taxes = (
+            self.env["account.tax"]
+            .with_user(user)
+            .with_context(allowed_company_ids=branch.ids, dynamic_fiscal_position_id=position.id)
+        )
+        # the parent company must be read from the database, where the record rules apply
+        self.env.invalidate_all()
+        self.assertIn(self.tax_21.id, [tax_id for tax_id, _name in taxes.name_search("", limit=None)])
+        self.env.invalidate_all()
+        self.assertEqual(position.map_tax(self.tax_21.with_user(user)), self.tax_21)

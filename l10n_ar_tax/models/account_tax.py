@@ -62,7 +62,8 @@ class AccountTax(models.Model):
         fp_id = self.env.context.get("dynamic_fiscal_position_id")
         if fp_id:
             fp = self.env["account.fiscal.position"].browse(int(fp_id))
-            if fp.l10n_ar_tax_ids and fp != fp.company_id.domestic_fiscal_position_id:
+            # sudo: a branch user may not read the parent company that owns a shared position
+            if fp.l10n_ar_tax_ids and fp != fp.company_id.sudo().domestic_fiscal_position_id:
                 # is_domestic=True ya cubre los taxes sin fiscal_position_ids
                 # (is_domestic computa `not tax.fiscal_position_ids → True`).
                 # El segundo OR captura taxes que pertenecen explícitamente a

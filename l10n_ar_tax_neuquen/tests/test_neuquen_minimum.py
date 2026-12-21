@@ -24,6 +24,15 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
             l10n_ar_state_id=cls.neuquen.id,
             l10n_ar_base_minimum_threshold=300000,
         )
+        # the same tax with a ratio: only part of the base is withheld
+        cls.tax_iibb_nqn_ratio = cls._create_withholding_tax(
+            "IIBB Neuquén 2% ratio 50",
+            -2,
+            l10n_ar_withholding_tax_type="iibb_untaxed",
+            l10n_ar_state_id=cls.neuquen.id,
+            l10n_ar_base_minimum_threshold=300000,
+            ratio=50,
+        )
         # same configuration on another jurisdiction: the native computation sums the bases
         cls.tax_iibb_caba = cls._create_withholding_tax(
             "IIBB Otra Jurisdicción 2%",
@@ -31,6 +40,11 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
             l10n_ar_withholding_tax_type="iibb_untaxed",
             l10n_ar_state_id=cls.env.ref("base.state_ar_c").id,
             l10n_ar_base_minimum_threshold=300000,
+        )
+        # 1 USD = 100 ARS on the date of the tests
+        cls.usd = cls.setup_other_currency("USD", rates=[("2022-12-31", 0.01)])
+        cls.usd_bank_journal = cls.env["account.journal"].create(
+            {"name": "Bank USD", "type": "bank", "code": "BUSD", "currency_id": cls.usd.id}
         )
 
     def _payment_of(self, bills, tax, **kwargs):
@@ -120,10 +134,47 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
 
     def test_10_partial_payment_of_non_qualifying_invoice_keeps_base_at_zero(self):
         """Half of a bill of 250.000 (below the minimum) is paid. The invoice is out of the base, and what
-        is left of it must not go below zero: in 20 a negative base breaks the payment with a UserError
+        is left of it is zero, since the exclusion only takes out the 125.000 the payment settles. The clamp
+        of the base guards the rounding: in 20 a negative base breaks the payment with a UserError
         (l10n_account_withholding_tax/models/account_withholding_line.py:297), which 19 did not have."""
         bill = self._create_bill(250000.0, "6-101")
         payment = self._create_payment(bill, self.tax_iibb_nqn, post=False, to_pay_amount=bill.amount_total / 2)
         self._assert_withholding(payment, self.tax_iibb_nqn, 0.0, 0.0)
         payment.action_post()
         self.assertFalse(payment.withholding_line_ids, "a line left at 0 is dropped when the payment is posted")
+
+    # --- the exclusion travels with the base: proration, ratio and currency ---
+
+    def test_11_partially_paid_invoice_below_the_minimum_comes_out_for_what_is_paid(self):
+        """A (350.000, over the minimum, due first) and B (250.000, below it, due last). The payment settles A and
+        half of B, which is the only partial payment the core allows: it settles every invoice and leaves the last
+        one by maturity short. B comes out of the base for the 125.000 the payment settles of it, not for its whole
+        250.000, so 350.000 is left - A, whole - and 2% = 7.000. Taking B out whole left 225.000 and withheld
+        4.500, less than the invoice that qualifies."""
+        bill_a = self._create_bill(350000.0, "6-111", invoice_date_due="2023-01-10")
+        bill_b = self._create_bill(250000.0, "6-112", invoice_date_due="2023-01-20")
+        to_pay = bill_a.amount_total + bill_b.amount_total / 2
+        payment = self._payment_of(bill_a + bill_b, self.tax_iibb_nqn, to_pay_amount=to_pay)
+        self._assert_withholding(payment, self.tax_iibb_nqn, 350000.0, 7000.0)
+
+    def test_12_ratio_reduces_the_exclusion_with_the_base(self):
+        """The same two bills with a tax of ratio 50: the base is 300.000 (600.000 * 50%) and the 250.000 of A
+        comes out reduced by the same ratio (125.000), so 175.000 is left - half of B, which is what the ratio
+        means. 2% = 3.500. Taking A out at 100% left 50.000 and withheld 1.000."""
+        bills = self._create_bill(250000.0, "6-121") + self._create_bill(350000.0, "6-122")
+        payment = self._payment_of(bills, self.tax_iibb_nqn_ratio)
+        self._assert_withholding(payment, self.tax_iibb_nqn_ratio, 175000.0, 3500.0)
+
+    def test_13_foreign_currency_excludes_at_the_rate_of_the_payment(self):
+        """Two USD bills paid from a USD journal. The minimum is compared in ARS, the currency it is configured
+        in (2.500 USD = 250.000 ARS is below, 3.500 USD = 350.000 ARS is over), and the exclusion goes to ARS at
+        the rate of the payment, the same one the base uses: base 3.500 USD / 350.000 ARS, 2% = 70 USD."""
+        bills = self._create_bill(2500.0, "6-131", currency_id=self.usd.id) + self._create_bill(
+            3500.0, "6-132", currency_id=self.usd.id
+        )
+        payment = self._payment_of(
+            bills, self.tax_iibb_nqn, journal=self.usd_bank_journal, amount=sum(bills.mapped("amount_total"))
+        )
+        line = self._assert_withholding(payment, self.tax_iibb_nqn, 3500.0, 70.0)
+        self.assertEqual(line.l10n_ar_base_amount, 350000.0)
+        self.assertEqual(line.l10n_ar_amount, 7000.0)

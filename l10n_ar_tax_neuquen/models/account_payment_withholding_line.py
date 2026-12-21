@@ -24,12 +24,19 @@ class AccountPaymentWithholdingLine(models.Model):
         invoice, not against the summed base (Res. Gral. 276/DPR/17, art. 10). The base compared is the
         untaxed amount for ``iibb_untaxed`` and the total for ``iibb_total``, as the base of the line is
         built. Both are read in company currency, the one the minimum is configured in.
+
+        The residual is read the way ``_compute_selected_debt_untaxed`` reads it, since that is the amount
+        this one is taken out of: in the payment currency when the payment is in another one. 19 read the
+        company currency residual instead, at the rate of the invoice, against a base converted at the rate
+        of the payment.
         """
         self.ensure_one()
         pay = self.payment_id
         tax = self.tax_id
         is_total = tax.l10n_ar_withholding_tax_type == "iibb_total"
         in_payment_currency = pay.destination_currency_id and pay.destination_currency_id != pay.company_currency_id
+        sign = -1.0 if pay.payment_type == "outbound" else 1.0
+        partial_line, unpaid = self._l10n_ar_neuquen_partial_line()
         excluded = 0.0
         for line in pay.to_pay_move_line_ids._origin:
             invoice = line.move_id
@@ -38,11 +45,37 @@ class AccountPaymentWithholdingLine(models.Model):
             invoice_base = abs(invoice.amount_total_signed if is_total else invoice.amount_untaxed_signed)
             if invoice_base > tax.l10n_ar_base_minimum_threshold:
                 continue
-            # same factor and sign the selected debt added it with
+            # same factor the selected debt added it with, over what the payment settles of the line
             factor = 1.0 if is_total else (invoice._get_tax_factor() or 1.0)
             residual = line.amount_residual_currency if in_payment_currency else line.amount_residual
-            excluded += residual * factor
-        return excluded * (-1.0 if pay.payment_type == "outbound" else 1.0)
+            paid = residual * sign - (unpaid if line == partial_line else 0.0)
+            excluded += paid * factor
+        return excluded
+
+    def _l10n_ar_neuquen_partial_line(self):
+        """The line the payment settles partially and how much of it stays unpaid, as ``super()`` reads them.
+
+        A partial payment does not pay a bit of each invoice: the core settles them all and leaves the last one
+        by maturity short, and refuses the payment when the shortfall is bigger than that line (the UserError of
+        ``_l10n_ar_get_base_company_currency`` in ``l10n_ar_tax``). An invoice below the minimum has to come out
+        of the base for what the payment settles of it, not for its whole residual.
+        """
+        self.ensure_one()
+        pay = self.payment_id
+        if pay.withholdable_advanced_amount >= 0.0 or not pay.to_pay_move_line_ids:
+            return self.env["account.move.line"], 0.0
+        partial_line = sorted(pay.to_pay_move_line_ids._origin, key=lambda a: a.date_maturity or a.date)[-1]
+        return partial_line, abs(pay.unreconciled_amount)
+
+    def _l10n_ar_neuquen_base_ratio_factor(self):
+        """The ratio of the tax, the one ``super()`` already applied to the base. What comes out of that base
+        carries it too: an exclusion at 100% against a base already reduced by the ratio takes out more than
+        the invoice contributed to it."""
+        self.ensure_one()
+        tax = self.tax_id
+        if tax.amount_type != "percent" or tax.ratio == 100:
+            return 1.0
+        return tax.ratio / 100
 
     def _l10n_ar_get_base_company_currency(self):
         """Take out of the base what the invoices below the minimum contribute, so only the ones over it
@@ -54,12 +87,13 @@ class AccountPaymentWithholdingLine(models.Model):
         if not excluded_in_b:
             return base_in_c
         pay = self.payment_id
-        # converted at the rate of the payment, as the base is. The ratio of the tax is NOT applied to it: in 19
-        # the base was already multiplied by it before this subtraction, and the behaviour is kept as it was.
+        # converted at the rate of the payment, as the base is
         excluded_in_c = pay.company_currency_id.round(excluded_in_b * pay._get_withholding_rate())
-        # a partial payment can leave less base than what the invoice takes out of it, and since 20 a negative
-        # base breaks the payment (_constrains_base_amount of l10n_account_withholding_tax). Zero is the same
-        # result as in 19, where nothing was withheld, and the line is dropped when the payment is posted.
+        # the ratio comes last, the way super() applies it to the base: after rounding, without rounding again
+        excluded_in_c *= self._l10n_ar_neuquen_base_ratio_factor()
+        # the exclusion now takes out what the payment settles of the invoice, so it cannot overshoot the base.
+        # The clamp stays for the rounding, and because since 20 a negative base breaks the payment
+        # (_constrains_base_amount of the core).
         return max(base_in_c - excluded_in_c, 0.0)
 
     def _l10n_ar_compute_withholding(self):

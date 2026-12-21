@@ -123,5 +123,7 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
         is left of it must not go below zero: in 20 a negative base breaks the payment with a UserError
         (l10n_account_withholding_tax/models/account_withholding_line.py:297), which 19 did not have."""
         bill = self._create_bill(250000.0, "6-101")
-        payment = self._payment_of(bill, self.tax_iibb_nqn, to_pay_amount=bill.amount_total / 2)
+        payment = self._create_payment(bill, self.tax_iibb_nqn, post=False, to_pay_amount=bill.amount_total / 2)
         self._assert_withholding(payment, self.tax_iibb_nqn, 0.0, 0.0)
+        payment.action_post()
+        self.assertFalse(payment.withholding_line_ids, "a line left at 0 is dropped when the payment is posted")

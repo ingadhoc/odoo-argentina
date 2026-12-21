@@ -209,10 +209,11 @@ class AccountFiscalPosition(models.Model):
         FPs that do have explicit tax_ids (e.g. foreign or exempt positions with VAT mapping) are
         not affected and always fall through to super().
         """
+        # sudo: a branch user may not read the parent company that owns a shared position
         if (
             not self.tax_ids
             and self.l10n_ar_tax_ids
-            and self != self._l10n_ar_domestic_fiscal_position(self.company_id)
+            and self != self.sudo()._l10n_ar_domestic_fiscal_position(self.company_id)
         ):
             return taxes
         return super().map_tax(taxes)

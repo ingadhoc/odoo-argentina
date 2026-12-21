@@ -230,6 +230,24 @@ class TestCreditNotePerceptionRules(TestArWithholdingArRi):
             self.assertEqual(refund.invoice_line_ids.tax_ids & self.perceptions, self.perceptions)
             self.assertEqual(refund.line_ids.tax_line_id & self.perceptions, self.perceptions)
 
+    def test_credit_note_new_line_gets_no_agip_arba_from_fiscal_position(self):
+        """A line added to a credit note, or whose product changes, does not take AGIP/ARBA from the fiscal position:
+        the rules decide them, and editing the lines does not run them again."""
+        with self.subTest("Línea nueva en una NC parcial"):
+            refund = self._reverse_invoice(1, price_unit=500.0)
+            refund.write({"invoice_line_ids": [Command.create({"product_id": self.product_a.id, "price_unit": 200.0})]})
+            new_line = refund.invoice_line_ids.filtered(lambda x: x.price_unit == 200.0)
+            self.assertFalse(new_line.tax_ids & self.perceptions)
+            self.assertEqual(new_line.tax_ids & self.perc_cordoba, self.perc_cordoba)
+
+        with self.subTest("Cambio de producto en una NC total"):
+            refund = self._reverse_invoice(1)
+            line = refund.invoice_line_ids
+            refund.write(
+                {"invoice_line_ids": [Command.update(line.id, {"product_id": self.product_b.id, "price_unit": 1000.0})]}
+            )
+            self.assertFalse(refund.invoice_line_ids.tax_ids & self.perceptions)
+
     def test_credit_note_manual_does_not_look_for_agip_arba(self):
         """On a credit note the rules decide AGIP and ARBA, so the recompute does not look them up (padron)."""
         refund = self._manual_refund(1)

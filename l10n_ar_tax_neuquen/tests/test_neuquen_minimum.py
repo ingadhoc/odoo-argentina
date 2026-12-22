@@ -41,6 +41,7 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
             l10n_ar_state_id=cls.env.ref("base.state_ar_c").id,
             l10n_ar_base_minimum_threshold=300000,
         )
+        cls.tax_105_purchase = cls.env.ref("account.%s_ri_tax_vat_10_compras" % cls.env.company.id)
         # 1 USD = 100 ARS on the date of the tests
         cls.usd = cls.setup_other_currency("USD", rates=[("2022-12-31", 0.01)])
         cls.usd_bank_journal = cls.env["account.journal"].create(
@@ -178,3 +179,30 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
         line = self._assert_withholding(payment, self.tax_iibb_nqn, 3500.0, 70.0)
         self.assertEqual(line.l10n_ar_base_amount, 350000.0)
         self.assertEqual(line.l10n_ar_amount, 7000.0)
+
+    def test_14_partial_payment_with_mixed_vat(self):
+        """A (350.000 at 21%, over the minimum) is settled and half of B (250.000 at 10.5%, below it) is paid. What
+        stays unpaid leaves the base at the average tax factor of the debt, and B has to come out the same way: A is
+        left whole, 2% = 7.000. With the factor of B the base was 356.564,84."""
+        bill_a = self._create_bill(350000.0, "6-141", invoice_date_due="2023-01-10")
+        bill_b = self._create_bill(250000.0, "6-142", tax_ids=self.tax_105_purchase, invoice_date_due="2023-01-20")
+        to_pay = bill_a.amount_total + bill_b.amount_total / 2
+        payment = self._payment_of(bill_a + bill_b, self.tax_iibb_nqn, to_pay_amount=to_pay)
+        self._assert_withholding(payment, self.tax_iibb_nqn, 350000.0, 7000.0)
+
+    def test_15_partial_payment_with_mixed_vat_none_qualifies(self):
+        """The same partial payment with both bills below the minimum: nothing is withheld. A remainder of the
+        base would be withheld, as the qualified base skips the native minimum."""
+        bill_a = self._create_bill(250000.0, "6-151", invoice_date_due="2023-01-10")
+        bill_b = self._create_bill(200000.0, "6-152", tax_ids=self.tax_105_purchase, invoice_date_due="2023-01-20")
+        to_pay = bill_a.amount_total + bill_b.amount_total / 2
+        payment = self._payment_of(bill_a + bill_b, self.tax_iibb_nqn, to_pay_amount=to_pay)
+        self._assert_withholding(payment, self.tax_iibb_nqn, 0.0, 0.0)
+
+    def test_16_partial_payment_with_a_credit_note_due_last(self):
+        """A bill of 350.000 and a later credit note of 100.000, paying 200.000. The one left short is the bill, not
+        the credit note: 102.500 of it stay unpaid, so 350.000 - 102.500 / 1.21 = 265.289,26 is withheld."""
+        bill = self._create_bill(350000.0, "6-161", invoice_date_due="2023-01-10")
+        refund = self._create_bill(100000.0, "6-162", move_type="in_refund", invoice_date_due="2023-01-20")
+        payment = self._payment_of(bill + refund, self.tax_iibb_nqn, to_pay_amount=200000.0)
+        self._assert_withholding(payment, self.tax_iibb_nqn, 265289.26, 5305.79)

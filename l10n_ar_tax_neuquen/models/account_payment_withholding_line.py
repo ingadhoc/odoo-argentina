@@ -36,36 +36,25 @@ class AccountPaymentWithholdingLine(models.Model):
         is_total = tax.l10n_ar_withholding_tax_type == "iibb_total"
         in_payment_currency = pay.destination_currency_id and pay.destination_currency_id != pay.company_currency_id
         sign = -1.0 if pay.payment_type == "outbound" else 1.0
-        partial_line, unpaid = self._l10n_ar_neuquen_partial_line()
+        # super() takes what stays unpaid out of the base at the average tax factor of the debt
+        unpaid = max(-pay.unreconciled_amount, 0.0) if pay.withholdable_advanced_amount < 0.0 else 0.0
+        unpaid_factor = pay.selected_debt_untaxed / pay.selected_debt if unpaid and not is_total else 1.0
         excluded = 0.0
-        for line in pay.to_pay_move_line_ids._origin:
+        # the last debt by maturity is the one left short; a credit note is applied whole
+        for line in reversed(sorted(pay.to_pay_move_line_ids._origin, key=lambda a: a.date_maturity or a.date)):
+            residual = (line.amount_residual_currency if in_payment_currency else line.amount_residual) * sign
+            line_unpaid = min(unpaid, max(residual, 0.0))
+            unpaid -= line_unpaid
             invoice = line.move_id
             if not invoice or not invoice.is_invoice():
                 continue
             invoice_base = abs(invoice.amount_total_signed if is_total else invoice.amount_untaxed_signed)
             if invoice_base > tax.l10n_ar_base_minimum_threshold:
                 continue
-            # same factor the selected debt added it with, over what the payment settles of the line
+            # same factor the selected debt added it with
             factor = 1.0 if is_total else (invoice._get_tax_factor() or 1.0)
-            residual = line.amount_residual_currency if in_payment_currency else line.amount_residual
-            paid = residual * sign - (unpaid if line == partial_line else 0.0)
-            excluded += paid * factor
+            excluded += residual * factor - line_unpaid * unpaid_factor
         return excluded
-
-    def _l10n_ar_neuquen_partial_line(self):
-        """The line the payment settles partially and how much of it stays unpaid, as ``super()`` reads them.
-
-        A partial payment does not pay a bit of each invoice: the core settles them all and leaves the last one
-        by maturity short, and refuses the payment when the shortfall is bigger than that line (the UserError of
-        ``_l10n_ar_get_base_company_currency`` in ``l10n_ar_tax``). An invoice below the minimum has to come out
-        of the base for what the payment settles of it, not for its whole residual.
-        """
-        self.ensure_one()
-        pay = self.payment_id
-        if pay.withholdable_advanced_amount >= 0.0 or not pay.to_pay_move_line_ids:
-            return self.env["account.move.line"], 0.0
-        partial_line = sorted(pay.to_pay_move_line_ids._origin, key=lambda a: a.date_maturity or a.date)[-1]
-        return partial_line, abs(pay.unreconciled_amount)
 
     def _l10n_ar_neuquen_base_ratio_factor(self):
         """The ratio of the tax, the one ``super()`` already applied to the base. What comes out of that base

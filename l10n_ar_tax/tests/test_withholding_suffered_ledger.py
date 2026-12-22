@@ -262,7 +262,7 @@ class TestWithholdingSufferedLedger(TransactionCase):
         y se confirma con ese importe, y el asiento no tiene líneas de base
         en cero. Si después se le carga una base, el importe no cambia.
         """
-        bill = self._create_sale_bill(100000.0, "1-7")
+        bill = self._create_sale_bill(100000.0, "1-90000007")
         debt = bill.line_ids.filtered(lambda line: line.account_id.account_type == "asset_receivable")
         with Form(
             self.env["account.payment"].with_context(default_payment_type="inbound", default_partner_type="customer")
@@ -308,7 +308,7 @@ class TestWithholdingSufferedLedger(TransactionCase):
         "El asiento no está balanceado", la retención se conserva y al
         reconfirmar el asiento es el mismo.
         """
-        bill = self._create_sale_bill(100000.0, "1-8")
+        bill = self._create_sale_bill(100000.0, "1-90000008")
         payment = self._receive_via_direct_form(bill, withholdings=[(self.tax_iibb_sufrida, 0.0, 1500.0)])
         payment.action_post()
 

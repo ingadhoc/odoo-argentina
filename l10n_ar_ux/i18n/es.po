@@ -74,7 +74,7 @@ msgstr "Tipo de responsabilidad de ARCA"
 #. module: l10n_ar_ux
 #: model:ir.actions.act_window,name:l10n_ar_ux.act_afip_concept
 msgid "ARCA concept"
-msgstr "Concepto AFIP"
+msgstr "Concepto ARCA"
 
 #. module: l10n_ar_ux
 #: model_terms:ir.ui.view,arch_db:l10n_ar_ux.view_afip_concept_form
@@ -87,7 +87,7 @@ msgstr "Conceptos ARCA"
 #: model_terms:ir.ui.view,arch_db:l10n_ar_ux.view_afip_tax_form
 #: model_terms:ir.ui.view,arch_db:l10n_ar_ux.view_afip_tax_tree
 msgid "ARCA tax"
-msgstr "Impuesto AFIP"
+msgstr "Impuesto ARCA"
 
 #. module: l10n_ar_ux
 #: model:ir.model.fields.selection,name:l10n_ar_ux.selection__account_journal__discriminate_taxes__according_to_partner

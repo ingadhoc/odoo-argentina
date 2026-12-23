@@ -152,15 +152,3 @@ msgstr "ID (identificación)"
 #: model:ir.model,name:l10n_ar_tax_neuquen.model_account_payment_withholding_line
 msgid "Payment withholding line"
 msgstr "Línea de retención de pago"
-
-#. module: l10n_ar_tax_neuquen
-#. odoo-python
-#: code:addons/l10n_ar_tax_neuquen/models/account_payment_withholding_line.py:0
-msgid ""
-"The invoices below the base minimum of the withholding %(tax)s take "
-"%(excluded)s out of a base of %(base)s, which leaves it negative. Review the"
-" debt selected on the payment."
-msgstr ""
-"Las facturas que no alcanzan el mínimo de base de la retención %(tax)s "
-"quitan %(excluded)s de una base de %(base)s, con lo que queda negativa. "
-"Revise la deuda seleccionada en el pago."

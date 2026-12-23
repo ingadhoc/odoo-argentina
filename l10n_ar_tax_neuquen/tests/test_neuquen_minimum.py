@@ -42,14 +42,27 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
             l10n_ar_base_minimum_threshold=300000,
         )
         cls.tax_105_purchase = cls.env.ref("account.%s_ri_tax_vat_10_compras" % cls.env.company.id)
-        # 1 USD = 100 ARS on the date of the tests
-        cls.usd = cls.setup_other_currency("USD", rates=[("2022-12-31", 0.01)])
+        # 1 USD = 100 ARS when the foreign currency bills are issued, 200 when they are paid (a rate applies
+        # from the day after the one it is dated on)
+        cls.usd = cls.setup_other_currency("USD", rates=[("2022-12-01", 0.01), ("2022-12-31", 0.005)])
         cls.usd_bank_journal = cls.env["account.journal"].create(
             {"name": "Bank USD", "type": "bank", "code": "BUSD", "currency_id": cls.usd.id}
         )
 
     def _payment_of(self, bills, tax, **kwargs):
         return self._create_payment(bills, tax, post=False, **kwargs)
+
+    def _payment_of_lines(self, lines, tax, journal=None):
+        """A draft payment of journal items that are not all of invoices (an advance, a residual), which the
+        helper of the common does not build: it registers the payment from the bill."""
+        context = lines.action_register_payment()["context"]
+        payment = (
+            self.env["account.payment"]
+            .with_context(**context)
+            .create({"journal_id": (journal or self.bank_journal).id, "date": "2023-01-01"})
+        )
+        payment.l10n_ar_fiscal_position_id = self._fiscal_position(tax)
+        return payment
 
     # --- payment of two or more invoices: the minimum goes per invoice, not over the sum ---
 
@@ -174,18 +187,20 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
         self._assert_withholding(payment, self.tax_iibb_nqn_ratio, 175000.0, 3500.0)
 
     def test_13_foreign_currency_excludes_at_the_rate_of_the_payment(self):
-        """Two USD bills paid from a USD journal. The minimum is compared in ARS, the currency it is configured
-        in (2.500 USD = 250.000 ARS is below, 3.500 USD = 350.000 ARS is over), and the exclusion goes to ARS at
-        the rate of the payment, the same one the base uses: base 3.500 USD / 350.000 ARS, 2% = 70 USD."""
-        bills = self._create_bill(2500.0, "6-131", currency_id=self.usd.id) + self._create_bill(
-            3500.0, "6-132", currency_id=self.usd.id
-        )
+        """Two USD bills issued at 100 ARS and paid at 200, from a USD journal. The minimum is compared in ARS,
+        the currency it is configured in, at the rate of each bill (2.500 USD = 250.000 ARS is below, 3.500 USD =
+        350.000 ARS is over), and the exclusion goes to ARS at the rate of the payment, the same one the base
+        uses: base 3.500 USD, which at 200 is 700.000 ARS, 2% = 70 USD. The two rates are what tells them apart:
+        at the rate of the bills the ARS base would be 350.000."""
+        bills = self._create_bill(
+            2500.0, "6-131", currency_id=self.usd.id, invoice_date="2022-12-15"
+        ) + self._create_bill(3500.0, "6-132", currency_id=self.usd.id, invoice_date="2022-12-15")
         payment = self._payment_of(
             bills, self.tax_iibb_nqn, journal=self.usd_bank_journal, amount=sum(bills.mapped("amount_total"))
         )
         line = self._assert_withholding(payment, self.tax_iibb_nqn, 3500.0, 70.0)
-        self.assertEqual(line.l10n_ar_base_amount, 350000.0)
-        self.assertEqual(line.l10n_ar_amount, 7000.0)
+        self.assertEqual(line.l10n_ar_base_amount, 700000.0)
+        self.assertEqual(line.l10n_ar_amount, 14000.0)
 
     def test_14_partial_payment_with_mixed_vat(self):
         """A (350.000 at 21%, over the minimum) is settled and half of B (250.000 at 10.5%, below it) is paid. What
@@ -213,3 +228,57 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
         refund = self._create_bill(100000.0, "6-162", move_type="in_refund", invoice_date_due="2023-01-20")
         payment = self._payment_of(bill + refund, self.tax_iibb_nqn, to_pay_amount=200000.0)
         self._assert_withholding(payment, self.tax_iibb_nqn, 265289.26, 5305.79)
+
+    # --- the exclusion does not overshoot the base: it leaves it at 0, as 19 did ---
+
+    def test_17_two_invoices_due_the_same_day(self):
+        """A (350.000, over the minimum) and B (250.000, below it) due the same day. The payment settles A and half
+        of B, and the one the core leaves short is B, the smallest of the two: the base keeps A whole, 2% = 7.000.
+        Taking the last line by maturity as it came left A short instead, withheld 4.500, and changed with the
+        order the bills were loaded in."""
+        bill_a = self._create_bill(350000.0, "6-171", invoice_date_due="2023-01-10")
+        bill_b = self._create_bill(250000.0, "6-172", invoice_date_due="2023-01-10")
+        to_pay = bill_a.amount_total + bill_b.amount_total / 2
+        payment = self._payment_of(bill_a + bill_b, self.tax_iibb_nqn, to_pay_amount=to_pay)
+        self._assert_withholding(payment, self.tax_iibb_nqn, 350000.0, 7000.0)
+        payment.action_post()
+        self.assertTrue(payment.currency_id.is_zero(bill_a.amount_residual), "the core settles A and leaves B short")
+
+    def test_18_invoice_below_the_minimum_with_an_unapplied_advance(self):
+        """A bill of 250.000 (below the minimum) and an advance of 100.000 that is not applied to any invoice, paid
+        together. The bill comes out of the base whole (250.000) and the base only holds 150.000, so the exclusion
+        overshoots it: nothing is withheld and the base is left at 0. 19 left it at -100.000, withheld nothing and
+        let the payment through; in 20 a negative base breaks it on the constraint of the core."""
+        bill = self._create_bill(250000.0, "6-181")
+        advance = self.env["account.payment"].create(
+            {
+                "partner_id": self.res_partner_adhoc.id,
+                "partner_type": "supplier",
+                "payment_type": "outbound",
+                "journal_id": self.bank_journal.id,
+                "amount": 100000.0,
+                "date": "2023-01-01",
+                # without this the advance reconciles itself against the bill when it is posted
+                "skip_to_pay_autofill": True,
+            }
+        )
+        advance.action_post()
+        payable = lambda move: move.line_ids.filtered(lambda x: x.account_type == "liability_payable")  # noqa: E731
+        payment = self._payment_of_lines(payable(bill) + payable(advance.move_id), self.tax_iibb_nqn)
+        self._assert_withholding(payment, self.tax_iibb_nqn, 0.0, 0.0)
+        payment.action_post()
+        self.assertEqual(payment.state, "paid")
+
+    def test_19_residual_of_a_foreign_currency_invoice(self):
+        """A USD bill of 2.500 (250.000 ARS at the rate of the bill, below the minimum) already paid 1.000 USD, and
+        now its residual of 2.025 USD is paid. The base reads the untaxed debt rounded to the cent (1.673,55 USD)
+        and the exclusion reads it unrounded (1.673,5537), so at the rate of the payment the exclusion overshoots
+        the base by 0,74 ARS. Nothing is withheld and the base is left at 0, instead of breaking the payment."""
+        bill = self._create_bill(2500.0, "6-191", currency_id=self.usd.id, invoice_date="2022-12-15")
+        self._create_payment(bill, self.tax_iibb_nqn, journal=self.usd_bank_journal, amount=1000.0)
+        self.assertEqual(bill.amount_residual, 2025.0)
+        payable = bill.line_ids.filtered(lambda x: x.account_type == "liability_payable")
+        payment = self._payment_of_lines(payable, self.tax_iibb_nqn, journal=self.usd_bank_journal)
+        self._assert_withholding(payment, self.tax_iibb_nqn, 0.0, 0.0)
+        payment.action_post()
+        self.assertEqual(payment.state, "paid")

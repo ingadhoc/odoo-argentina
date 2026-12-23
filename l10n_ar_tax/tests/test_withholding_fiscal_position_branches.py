@@ -14,7 +14,9 @@ class TestWithholdingFiscalPositionBranches(TestArCommon):
         cls.same_entity_branch = cls.env["res.company"].create(
             {"name": "Branch same Tax ID", "parent_id": cls.parent.id, "vat": cls.parent.vat}
         )
-        cls.auxiliary_branch = cls.env["res.company"].create({"name": "Auxiliary", "parent_id": cls.parent.id})
+        cls.auxiliary_branch = cls.env["res.company"].create(
+            {"name": "Auxiliary", "parent_id": cls.parent.id, "vat": False}
+        )
         cls.env.user.company_ids |= cls.same_entity_branch | cls.auxiliary_branch
 
         tax = cls.env["account.tax"].search(

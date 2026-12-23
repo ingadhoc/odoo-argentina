@@ -25,6 +25,13 @@ class AccountPaymentWithholdingLine(models.Model):
         untaxed amount for ``iibb_untaxed`` and the total for ``iibb_total``, as the base of the line is
         built. Both are read in company currency, the one the minimum is configured in.
 
+        An invoice that does not reach the minimum comes out WHOLE, even when the payment only settles part
+        of it, which is what 19 did. The base it is taken out of is already prorated by what is being paid,
+        so the exclusion eats base of the invoices that do qualify and withholds less; taking out only what
+        the payment settles of it is a change of behaviour, and the spec of the task puts any change of
+        behaviour out of scope (decision of pam, 23/12). Where the exclusion overshoots the base, the base
+        is left at 0 and nothing is withheld, the same 19 gave.
+
         The residual is read the way ``_compute_selected_debt_untaxed`` reads it, since that is the amount
         this one is taken out of: in the payment currency when the payment is in another one. 19 read the
         company currency residual instead, at the rate of the invoice, against a base converted at the rate
@@ -36,37 +43,20 @@ class AccountPaymentWithholdingLine(models.Model):
         is_total = tax.l10n_ar_withholding_tax_type == "iibb_total"
         in_payment_currency = pay.destination_currency_id and pay.destination_currency_id != pay.company_currency_id
         sign = -1.0 if pay.payment_type == "outbound" else 1.0
-        # super() takes what stays unpaid out of the base at the average tax factor of the debt, on the same
-        # condition it reads it: a negative advance with a selected debt (without one there is nothing to prorate,
-        # and selected_debt is 0)
-        unpaid = (
-            max(-pay.unreconciled_amount, 0.0)
-            if pay.withholdable_advanced_amount < 0.0 and pay.to_pay_move_line_ids
-            else 0.0
-        )
-        unpaid_factor = pay.selected_debt_untaxed / pay.selected_debt if unpaid and not is_total else 1.0
         excluded = 0.0
-
-        # The last debt by maturity is the one left short; a credit note is applied whole. Two debts due the same
-        # day are untied the way the core reconciles them (``_optimize_reconciliation_plan`` of ``account``, which
-        # sorts by maturity, currency and amount): the smallest is the one left short, whatever order they were
-        # loaded in. Reading it off the order of the lines left the result changing with the order they came in.
-        def reconciliation_order(line):
-            return (line.date_maturity or line.date, line.currency_id, line.amount_currency, line.balance)
-
-        for line in reversed(pay.to_pay_move_line_ids._origin.sorted(reconciliation_order)):
-            residual = (line.amount_residual_currency if in_payment_currency else line.amount_residual) * sign
-            line_unpaid = min(unpaid, max(residual, 0.0))
-            unpaid -= line_unpaid
+        # Each invoice weighs the same whatever order the lines come in: nothing here depends on which one the
+        # payment leaves short
+        for line in pay.to_pay_move_line_ids._origin:
             invoice = line.move_id
             if not invoice or not invoice.is_invoice():
                 continue
             invoice_base = abs(invoice.amount_total_signed if is_total else invoice.amount_untaxed_signed)
             if invoice_base > tax.l10n_ar_base_minimum_threshold:
                 continue
+            residual = (line.amount_residual_currency if in_payment_currency else line.amount_residual) * sign
             # same factor the selected debt added it with
             factor = 1.0 if is_total else (invoice._get_tax_factor() or 1.0)
-            excluded += residual * factor - line_unpaid * unpaid_factor
+            excluded += residual * factor
         return excluded
 
     def _l10n_ar_neuquen_base_ratio_factor(self):

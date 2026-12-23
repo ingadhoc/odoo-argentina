@@ -10,7 +10,8 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
     compared against the base of EACH invoice, not against the summed base (Res. Gral. 276/DPR/17,
     art. 10). It changes the payment of two or more invoices, and the partial payment of one that qualifies
     (the native computation would void it, see test_07). An invoice that does not reach the minimum is taken
-    out of the base, so the base is 0 where the native one would show the invoice (see test_04 and test_10).
+    out of the base WHOLE, even when the payment settles only part of it (see test_11), so the base is 0 where
+    the native one would show the invoice (see test_04 and test_10).
     """
 
     @classmethod
@@ -166,17 +167,17 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
 
     # --- the exclusion travels with the base: proration, ratio and currency ---
 
-    def test_11_partially_paid_invoice_below_the_minimum_comes_out_for_what_is_paid(self):
-        """A (350.000, over the minimum, due first) and B (250.000, below it, due last). The payment settles A and
-        half of B, which is the only partial payment the core allows: it settles every invoice and leaves the last
-        one by maturity short. B comes out of the base for the 125.000 the payment settles of it, not for its whole
-        250.000, so 350.000 is left - A, whole - and 2% = 7.000. Taking B out whole left 225.000 and withheld
-        4.500, less than the invoice that qualifies."""
+    def test_11_partially_paid_invoice_below_the_minimum_comes_out_whole(self):
+        """A (350.000, over the minimum) and B (250.000, below it), paying less than the two: the core settles A
+        and leaves B short (the user does not choose which one). B comes out of the base WHOLE, for its 250.000
+        and not for the 125.000 the payment settles of it, so the base is left at 225.000 and 2% = 4.500, less
+        than the invoice that qualifies. It withholds less and it comes like this from 19, which the task puts
+        out of scope to change (decision of pam, 23/12)."""
         bill_a = self._create_bill(350000.0, "6-111", invoice_date_due="2023-01-10")
         bill_b = self._create_bill(250000.0, "6-112", invoice_date_due="2023-01-20")
         to_pay = bill_a.amount_total + bill_b.amount_total / 2
         payment = self._payment_of(bill_a + bill_b, self.tax_iibb_nqn, to_pay_amount=to_pay)
-        self._assert_withholding(payment, self.tax_iibb_nqn, 350000.0, 7000.0)
+        self._assert_withholding(payment, self.tax_iibb_nqn, 225000.0, 4500.0)
 
     def test_12_ratio_reduces_the_exclusion_with_the_base(self):
         """The same two bills with a tax of ratio 50: the base is 300.000 (600.000 * 50%) and the 250.000 of A
@@ -203,14 +204,15 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
         self.assertEqual(line.l10n_ar_amount, 14000.0)
 
     def test_14_partial_payment_with_mixed_vat(self):
-        """A (350.000 at 21%, over the minimum) is settled and half of B (250.000 at 10.5%, below it) is paid. What
-        stays unpaid leaves the base at the average tax factor of the debt, and B has to come out the same way: A is
-        left whole, 2% = 7.000. With the factor of B the base was 356.564,84."""
+        """The same payment with mixed VAT rates: A at 21% (over the minimum) and B at 10,5% (below it). What stays
+        unpaid leaves the base at the average tax factor of the debt, which is how ``super()`` takes it out, and B
+        comes out whole at its own factor: base 231.564,84 and 2% = 4.631,30. The two factors are not the same one,
+        so the base is not the 225.000 of the payment at a single rate."""
         bill_a = self._create_bill(350000.0, "6-141", invoice_date_due="2023-01-10")
         bill_b = self._create_bill(250000.0, "6-142", tax_ids=self.tax_105_purchase, invoice_date_due="2023-01-20")
         to_pay = bill_a.amount_total + bill_b.amount_total / 2
         payment = self._payment_of(bill_a + bill_b, self.tax_iibb_nqn, to_pay_amount=to_pay)
-        self._assert_withholding(payment, self.tax_iibb_nqn, 350000.0, 7000.0)
+        self._assert_withholding(payment, self.tax_iibb_nqn, 231564.84, 4631.30)
 
     def test_15_partial_payment_with_mixed_vat_none_qualifies(self):
         """The same partial payment with both bills below the minimum: nothing is withheld. A remainder of the
@@ -232,15 +234,15 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
     # --- the exclusion does not overshoot the base: it leaves it at 0, as 19 did ---
 
     def test_17_two_invoices_due_the_same_day(self):
-        """A (350.000, over the minimum) and B (250.000, below it) due the same day. The payment settles A and half
-        of B, and the one the core leaves short is B, the smallest of the two: the base keeps A whole, 2% = 7.000.
-        Taking the last line by maturity as it came left A short instead, withheld 4.500, and changed with the
-        order the bills were loaded in."""
+        """The same payment with the two bills due the SAME day: 225.000 and 4.500, the same as test_11. Which
+        invoice the core leaves short does not change the result, because the one below the minimum comes out
+        whole either way, so neither the maturity nor the order the bills were loaded in moves the withholding.
+        Reading the short one off the order of the lines did move it."""
         bill_a = self._create_bill(350000.0, "6-171", invoice_date_due="2023-01-10")
         bill_b = self._create_bill(250000.0, "6-172", invoice_date_due="2023-01-10")
         to_pay = bill_a.amount_total + bill_b.amount_total / 2
         payment = self._payment_of(bill_a + bill_b, self.tax_iibb_nqn, to_pay_amount=to_pay)
-        self._assert_withholding(payment, self.tax_iibb_nqn, 350000.0, 7000.0)
+        self._assert_withholding(payment, self.tax_iibb_nqn, 225000.0, 4500.0)
         payment.action_post()
         self.assertTrue(payment.currency_id.is_zero(bill_a.amount_residual), "the core settles A and leaves B short")
 

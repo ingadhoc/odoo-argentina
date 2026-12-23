@@ -89,6 +89,26 @@ class TestPadronTmpDir(common.TransactionCase):
         self.assertEqual(padron_1._get_aliquot(partner), ("NRO-1", "1.00", "11.00", False))
         self.assertEqual(padron_2._get_aliquot(partner), ("NRO-2", "2.00", "22.00", False))
 
+    def test_replaced_file_is_read_again(self):
+        """Al reemplazar el archivo de un padrón ya leído se usa el nuevo, no el que quedó extraído."""
+        cuit = "30112223351"
+        partner = self._create_partner(cuit)
+        new_arba = self._create_arba_padron(
+            [self._line("NRO-2", cuit, "22,00")],
+            [self._line("NRO-2", cuit, "2,00")],
+            self.today + relativedelta(months=2),
+            self.today + relativedelta(months=2, days=1),
+        )
+        arba = self._create_arba_padron(
+            [self._line("NRO-1", cuit, "11,00")], [self._line("NRO-1", cuit, "1,00")], self.today, self.today
+        )
+        self.assertEqual(arba._get_aliquot(partner), ("NRO-1", "1.00", "11.00", False))
+        old_dir = arba._get_padron_tmp_dir()
+        arba.file_padron = new_arba.file_padron
+        self.addCleanup(shutil.rmtree, arba._get_padron_tmp_dir(), ignore_errors=True)
+        self.assertEqual(arba._get_aliquot(partner), ("NRO-2", "2.00", "22.00", False))
+        self.assertFalse(os.path.isdir(old_dir))
+
     def test_santa_fe_does_not_redecode_binary_on_second_cuit(self):
         """El binario se extrae una sola vez, no por cada CUIT consultado."""
         cuit_a, cuit_b = "20222333440", "20222333459"

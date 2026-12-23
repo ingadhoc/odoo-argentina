@@ -40,7 +40,7 @@ Implements automatic calculation of Argentine withholdings (retenciones) and per
 The same order applies to every jurisdiction, so a padron file always works as the contingency for a failing web service:
 
 1. **Aliquot loaded on the contact** (Contacts → Accounting) for the period: it wins over everything else.
-2. **Padron file** uploaded for that jurisdiction and period: it wins over the web service, even when the fiscal position line is set to query one.
+2. **Padron file** uploaded for that jurisdiction and period: it wins over the web service, even when the fiscal position line is set to query one. As the padron is shared, this applies to every company: once one is uploaded, none of them queries the web service for that jurisdiction and period. For ARBA, upload the full file (perceptions and withholdings).
 3. **Web service** of the jurisdiction (ARBA, Rentas Córdoba, AGIP). Setting the line to *Archivo de padrón* means this jurisdiction never queries a web service: with no padron uploaded the user is asked to upload it instead.
 
 ### Withholding base in Santa Fe

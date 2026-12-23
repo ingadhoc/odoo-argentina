@@ -377,6 +377,20 @@ class TestPaymentWithholdingMultimoneda(TestArCommon):
         self.assertIn('<span class="oe_currency_value">%s</span>' % f"{abs(wth.balance):,.2f}", certificate)
         self.assertIn('<span class="oe_currency_value">%s</span>' % f"{abs(wth.tax_base_amount):,.2f}", certificate)
 
+    def test_t10b_reports_show_the_cuil(self):
+        """A person identified by CUIL holds it in the additional identifiers and has no VAT. The receipt and the
+        withholding certificate print it anyway, once."""
+        self.partner.write({"vat": False, "additional_identifiers": {"AR_CUIL": "20348204263"}})
+        payment = self._create_payment(self.bank_ars, self._create_invoice(1_000_000, self.ars))
+        payment.action_post()
+        for report, records in (
+            ("account.action_report_payment_receipt", payment),
+            ("l10n_ar_tax.action_report_withholding_certificate", payment.withholding_line_ids),
+        ):
+            with self.assertNoLogs("odoo.tools.safe_eval.runtime", level="WARNING"):
+                html = self.env["ir.actions.report"]._render_qweb_html(report, records.ids)[0].decode()
+            self.assertEqual(html.count("20348204263"), 1, report)
+
     def test_t11_customer_receipt_withholding_typed_in_ars(self):
         """A USD receipt with a withholding the customer made: the user types it in ARS, as in the certificate, and the
         line gets it in the payment currency at the payment rate. The entry books the ARS that were typed."""

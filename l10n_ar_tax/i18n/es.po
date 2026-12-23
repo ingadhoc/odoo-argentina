@@ -638,20 +638,8 @@ msgstr "Compañías"
 #. module: l10n_ar_tax
 #: model:ir.model.fields,field_description:l10n_ar_tax.field_account_fiscal_position_l10n_ar_tax__company_id
 #: model:ir.model.fields,field_description:l10n_ar_tax.field_l10n_ar_payment_withholding__company_id
-#: model:ir.model.fields,field_description:l10n_ar_tax.field_res_company_jurisdiction_padron__company_id
 msgid "Company"
 msgstr "Empresa"
-
-#. module: l10n_ar_tax
-#: model:ir.model.fields,help:l10n_ar_tax.field_res_company_jurisdiction_padron__company_id
-msgid ""
-"The padron is the same for every taxpayer: the companies that have no "
-"padron of their own for the jurisdiction and period use this one, whatever "
-"their CUIT."
-msgstr ""
-"El padrón es el mismo para todos los contribuyentes: las empresas que no "
-"tienen padrón propio para la jurisdicción y el período usan este, sea cual "
-"sea su CUIT."
 
 #. module: l10n_ar_tax
 #: model:ir.model.fields,field_description:l10n_ar_tax.field_l10n_ar_payment_withholding__currency_id
@@ -1112,11 +1100,11 @@ msgstr ""
 #: code:addons/l10n_ar_tax/models/account_fiscal_position_l10n_ar_tax.py:0
 msgid ""
 "No padron uploaded for the indicated date %s to %s. You must upload it in "
-"'Accounting / Configuration / AFIP / Tax Rate Padron by Company' or manually "
+"'Accounting / Configuration / AFIP / Tax Rate Padron' or manually "
 "enter the tax rate on the contact for the current period."
 msgstr ""
 "No hay padrón subido para la fecha indicada %s a %s. Debe subirlo en "
-"'Contabilidad / Configuración / AFIP / Padrón de Alícuotas por compañía' o "
+"'Contabilidad / Configuración / AFIP / Padrón de Alícuotas' o "
 "cargar la alícuota manualmente en el contacto para el período en curso."
 
 #. module: l10n_ar_tax
@@ -1173,8 +1161,8 @@ msgstr ""
 
 #. module: l10n_ar_tax
 #: model:ir.ui.menu,name:l10n_ar_tax.menu_action_company_jurisdiction_padron
-msgid "Padron de Alicuotas por compania"
-msgstr ""
+msgid "Padron de Alicuotas"
+msgstr "Padrón de Alícuotas"
 
 #. module: l10n_ar_tax
 #: model_terms:ir.ui.view,arch_db:l10n_ar_tax.view_res_company_jurisdiction_padron_form
@@ -1448,6 +1436,16 @@ msgstr ""
 #: code:addons/l10n_ar_tax/models/res_company_jurisdiction_padron.py:0
 msgid "The compressed file does not contain the padron in CSV or TXT format."
 msgstr "El archivo comprimido no contiene el padrón en formato CSV o TXT."
+
+#. module: l10n_ar_tax
+#. odoo-python
+#: code:addons/l10n_ar_tax/models/res_company_jurisdiction_padron.py:0
+msgid ""
+"There is already a padron for that jurisdiction and period: %s. It is used by "
+"every company."
+msgstr ""
+"Ya hay un padrón para esa jurisdicción y período: %s. Lo usan todas las "
+"empresas."
 
 #. module: l10n_ar_tax
 #. odoo-python

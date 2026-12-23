@@ -42,7 +42,6 @@ class TestPadronTmpDir(common.TransactionCase):
             zip_file.writestr("Ret.TXT", "\n".join(ret_lines) + "\n")
         padron = self.padron_model.create(
             {
-                "company_id": self.env.company.id,
                 "state_id": self.state_arba.id,
                 "file_padron": base64.b64encode(buffer.getvalue()).decode(),
                 "filename": "padron_arba.zip",
@@ -59,7 +58,6 @@ class TestPadronTmpDir(common.TransactionCase):
             zip_file.writestr("PARP.TXT", "\n".join(lines) + "\n")
         padron = self.padron_model.create(
             {
-                "company_id": self.env.company.id,
                 "state_id": self.state_santa_fe.id,
                 "file_padron": base64.b64encode(buffer.getvalue()).decode(),
                 "filename": "padron_santafe.zip",
@@ -77,7 +75,7 @@ class TestPadronTmpDir(common.TransactionCase):
             [self._line("NRO-1", cuit, "11,00")],
             [self._line("NRO-1", cuit, "1,00")],
             self.today,
-            self.today + relativedelta(days=30),
+            self.today + relativedelta(months=1, days=-1),
         )
         padron_2 = self._create_arba_padron(
             [self._line("NRO-2", cuit, "22,00")],

@@ -9,6 +9,7 @@ import zipfile
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import format_date
 
 _logger = logging.getLogger(__name__)
 
@@ -37,13 +38,6 @@ class ResCompanyJurisdictionPadron(models.Model):
     _name = "res.company.jurisdiction.padron"
     _description = "res.company.jurisdiction.padron"
 
-    company_id = fields.Many2one(
-        "res.company",
-        required=True,
-        default=lambda self: self.env.company,
-        help="The padron is the same for every taxpayer: the companies that have no padron of their own for "
-        "the jurisdiction and period use this one, whatever their CUIT.",
-    )
     state_id = fields.Many2one("res.country.state", string="Jurisdiction", domain="[('country_id.code', '=', 'AR')]")
     file_padron = fields.Binary(
         "File",
@@ -98,13 +92,36 @@ class ResCompanyJurisdictionPadron(models.Model):
                     )
                 )
 
-    @api.depends("company_id", "state_id")
-    def name_get(self):
-        res = []
-        for padron in self:
-            name = "%s: %s" % (padron.company_id.name, padron.state_id.name)
-            res += [(padron.id, name)]
-        return res
+    @api.constrains("state_id", "l10n_ar_padron_from_date", "l10n_ar_padron_to_date")
+    def _check_padron_overlap(self):
+        # Not an SQL constraint: padrones loaded per company before may already overlap.
+        for rec in self:
+            overlap = self.search(
+                [
+                    ("id", "!=", rec.id),
+                    ("state_id", "=", rec.state_id.id),
+                    ("l10n_ar_padron_from_date", "<=", rec.l10n_ar_padron_to_date),
+                    ("l10n_ar_padron_to_date", ">=", rec.l10n_ar_padron_from_date),
+                ],
+                limit=1,
+            )
+            if overlap:
+                raise ValidationError(
+                    self.env._(
+                        "There is already a padron for that jurisdiction and period: %s. It is used by every company.",
+                        overlap.display_name,
+                    )
+                )
+
+    @api.depends("state_id", "l10n_ar_padron_from_date", "l10n_ar_padron_to_date")
+    @api.depends_context("lang")
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = "%s: %s - %s" % (
+                rec.state_id.name or "",
+                format_date(self.env, rec.l10n_ar_padron_from_date),
+                format_date(self.env, rec.l10n_ar_padron_to_date),
+            )
 
     def _get_padron_store_path(self):
         """Return the filestore path of file_padron, or False if it is not stored as a file."""

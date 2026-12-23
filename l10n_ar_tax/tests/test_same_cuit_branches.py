@@ -3,7 +3,7 @@ from unittest import mock
 
 import requests
 from odoo import fields
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import common, new_test_user, tagged
 from odoo.tools import mute_logger
 
@@ -12,9 +12,9 @@ from odoo.tools import mute_logger
 class TestSameCuitBranches(common.TransactionCase):
     """A branch with the same CUIT as its parent uses the parent's CIT when it has none of its
     own; a branch with another CUIT never does. The padron is the same for every taxpayer, so
-    any company uses the one another company uploaded, whatever its CUIT.
+    it is uploaded once per jurisdiction and period and every company uses it.
 
-        root            CUIT 30697130841  CIT + ARBA padron
+        root            CUIT 30697130841  CIT
           ├─ branch     CUIT 30697130841
           │    └─ sub_branch  CUIT 30697130841
           └─ other_cuit CUIT 30500010084
@@ -38,15 +38,14 @@ class TestSameCuitBranches(common.TransactionCase):
         company.partner_id.write({"l10n_latam_identification_type_id": cls.cuit_type.id, "vat": cuit})
         return company
 
-    def _create_padron(self, company):
+    def _create_padron(self, date):
         return self.env["res.company.jurisdiction.padron"].create(
             {
-                "company_id": company.id,
                 "state_id": self.state_arba.id,
                 "file_padron": base64.b64encode(b"padron"),
                 "filename": "padron.zip",
-                "l10n_ar_padron_from_date": fields.Date.start_of(self.today, "month"),
-                "l10n_ar_padron_to_date": fields.Date.end_of(self.today, "month"),
+                "l10n_ar_padron_from_date": fields.Date.start_of(date, "month"),
+                "l10n_ar_padron_to_date": fields.Date.end_of(date, "month"),
             }
         )
 
@@ -84,8 +83,12 @@ class TestSameCuitBranches(common.TransactionCase):
 
     def test_padron_shared_with_every_company(self):
         self.assertFalse(self._search_padron(self.sub_branch))
-        root_padron = self._create_padron(self.root)
-        self.assertEqual(self._search_padron(self.sub_branch), root_padron)
-        self.assertEqual(self._search_padron(self.other_cuit), root_padron, "The padron does not depend on the CUIT")
-        other_padron = self._create_padron(self.other_cuit)
-        self.assertEqual(self._search_padron(self.other_cuit), other_padron, "The company's own padron wins")
+        padron = self._create_padron(self.today)
+        self.assertEqual(self._search_padron(self.sub_branch), padron)
+        self.assertEqual(self._search_padron(self.other_cuit), padron, "The padron does not depend on the CUIT")
+
+    def test_padron_once_per_jurisdiction_and_period(self):
+        self._create_padron(self.today)
+        self._create_padron(fields.Date.add(self.today, months=1))
+        with self.assertRaisesRegex(ValidationError, "already a padron"):
+            self._create_padron(self.today)

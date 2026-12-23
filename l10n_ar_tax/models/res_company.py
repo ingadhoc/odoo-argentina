@@ -94,8 +94,9 @@ class ResCompany(models.Model):
         arba_cit = self._l10n_ar_get_same_cuit_company_with("arba_cit").arba_cit
         if not arba_cit:
             raise UserError(
-                _("You must configure CIT password on company %s or on a parent company with the same CUIT")
-                % (self.name)
+                self.env._(
+                    "You must configure CIT password on company %s or on a parent company with the same CUIT", self.name
+                )
             )
         environment_type = self._get_arba_environment_type()
         file = self._arba_prepare_file(vat, date_from, date_to)

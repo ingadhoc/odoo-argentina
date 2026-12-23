@@ -446,7 +446,10 @@ class AccountFiscalPositionL10nArTax(models.Model):
         ]
         padron_model = self.env["res.company.jurisdiction.padron"]
         own_domain = domain + [("company_id", "=", self.fiscal_position_id.company_id.id)]
-        return padron_model.search(own_domain, limit=1) or padron_model.search(domain, limit=1)
+        order = "l10n_ar_padron_from_date desc, id desc"
+        return padron_model.search(own_domain, order=order, limit=1) or padron_model.search(
+            domain, order=order, limit=1
+        )
 
     def _get_padron_configs(self):
         """Jurisdicciones que publican padrón de alícuotas en archivo, y cómo se lee ese

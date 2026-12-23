@@ -44,5 +44,5 @@ class ResConfigSettings(models.TransientModel):
 
         cit_company = self.company_id._l10n_ar_get_same_cuit_company_with("arba_cit")
         if cit_company != self.company_id:
-            raise UserError(_("Connection was successful with the CIT of company %s") % cit_company.name)
+            raise UserError(self.env._("Connection was successful with the CIT of company %s", cit_company.name))
         raise UserError(_("Connection was successful"))

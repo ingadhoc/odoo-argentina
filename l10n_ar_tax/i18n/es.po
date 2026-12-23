@@ -684,7 +684,7 @@ msgstr "La conexión ha sido exitosa"
 #. odoo-python
 #: code:addons/l10n_ar_tax/wizard/res_config_settings.py:0
 msgid "Connection was successful with the CIT of company %s"
-msgstr "La conexión ha sido exitosa con el CIT de la empresa %s"
+msgstr "La conexión ha sido exitosa con la clave CIT de la empresa %s"
 
 #. module: l10n_ar_tax
 #: model:ir.model,name:l10n_ar_tax.model_res_partner

@@ -114,15 +114,22 @@ class TestNeuquenMinimum(L10nArTaxPaymentCommon):
 
     # --- a posted payment keeps its withholding ---
 
-    def test_09_posted_payment_keeps_base_on_recompute(self):
-        """A posted payment of A (250.000, below) and B (350.000) withholds over 350.000. Unreconciling A
-        gives it a residual again: forcing a recomputation must not take A out a second time."""
+    def test_09_posted_payment_keeps_its_withholding(self):
+        """A posted payment of A (250.000, below) and B (350.000) withholds over 350.000, and unreconciling A
+        does not move it.
+
+        What holds the withholding is no longer this module: since 20 a posted payment is out of
+        ``_l10n_ar_get_computable_withholdings`` of ``l10n_ar_tax``, so the recomputation never reaches the
+        exclusion and the entry keeps what it booked. In 19 there was no such gate and the module had to be
+        idempotent by itself. The test pins the result the user sees, and that the gate is the one holding it.
+        """
         bill_a = self._create_bill(250000.0, "6-91")
         bill_b = self._create_bill(350000.0, "6-92")
         payment = self._payment_of(bill_a + bill_b, self.tax_iibb_nqn)
         line = self._assert_withholding(payment, self.tax_iibb_nqn, 350000.0, 7000.0)
         payment.action_post()
         base_amount, amount = line.base_amount, line.amount
+        self.assertFalse(line._l10n_ar_get_computable_withholdings(), "a posted payment is no longer computed")
 
         bill_a.line_ids.filtered(lambda x: x.account_type == "liability_payable").remove_move_reconcile()
         self.assertFalse(bill_a.currency_id.is_zero(bill_a.amount_residual))

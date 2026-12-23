@@ -1,4 +1,5 @@
 from odoo import models
+from odoo.exceptions import UserError
 
 
 class AccountPaymentWithholdingLine(models.Model):
@@ -36,8 +37,14 @@ class AccountPaymentWithholdingLine(models.Model):
         is_total = tax.l10n_ar_withholding_tax_type == "iibb_total"
         in_payment_currency = pay.destination_currency_id and pay.destination_currency_id != pay.company_currency_id
         sign = -1.0 if pay.payment_type == "outbound" else 1.0
-        # super() takes what stays unpaid out of the base at the average tax factor of the debt
-        unpaid = max(-pay.unreconciled_amount, 0.0) if pay.withholdable_advanced_amount < 0.0 else 0.0
+        # super() takes what stays unpaid out of the base at the average tax factor of the debt, on the same
+        # condition it reads it: a negative advance with a selected debt (without one there is nothing to prorate,
+        # and selected_debt is 0)
+        unpaid = (
+            max(-pay.unreconciled_amount, 0.0)
+            if pay.withholdable_advanced_amount < 0.0 and pay.to_pay_move_line_ids
+            else 0.0
+        )
         unpaid_factor = pay.selected_debt_untaxed / pay.selected_debt if unpaid and not is_total else 1.0
         excluded = 0.0
         # the last debt by maturity is the one left short; a credit note is applied whole
@@ -76,14 +83,30 @@ class AccountPaymentWithholdingLine(models.Model):
         if not excluded_in_b:
             return base_in_c
         pay = self.payment_id
+        company_currency = pay.company_currency_id
         # converted at the rate of the payment, as the base is
-        excluded_in_c = pay.company_currency_id.round(excluded_in_b * pay._get_withholding_rate())
+        excluded_in_c = company_currency.round(excluded_in_b * pay._get_withholding_rate())
         # the ratio comes last, the way super() applies it to the base: after rounding, without rounding again
         excluded_in_c *= self._l10n_ar_neuquen_base_ratio_factor()
-        # the exclusion now takes out what the payment settles of the invoice, so it cannot overshoot the base.
-        # The clamp stays for the rounding, and because since 20 a negative base breaks the payment
-        # (_constrains_base_amount of the core).
-        return max(base_in_c - excluded_in_c, 0.0)
+        base_in_c = company_currency.round(base_in_c - excluded_in_c)
+        if base_in_c < 0.0:
+            # The exclusion takes out what the payment settles of the invoice, so it cannot overshoot the base:
+            # the two conversions round once each, so only a cent of rounding leaves it below 0, and there it is
+            # a base of 0. A real overshoot is a computation that no longer matches the base it comes out of, and
+            # it says so here: rounded down to 0 it would withhold nothing without a word, and left negative it
+            # would break the payment far from here, on _constrains_base_amount of the core (since 20).
+            if base_in_c < -company_currency.rounding:
+                raise UserError(
+                    self.env._(
+                        "The invoices below the base minimum of the withholding %(tax)s take %(excluded)s out of a "
+                        "base of %(base)s, which leaves it negative. Review the debt selected on the payment.",
+                        tax=self.tax_id.display_name,
+                        excluded=company_currency.format(excluded_in_c),
+                        base=company_currency.format(base_in_c + excluded_in_c),
+                    )
+                )
+            base_in_c = 0.0
+        return base_in_c
 
     def _l10n_ar_compute_withholding(self):
         """Withhold over the qualified base even on a partial payment, and show the computation in ``ref``.

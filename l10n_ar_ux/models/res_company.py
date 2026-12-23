@@ -15,7 +15,8 @@ class ResCompany(models.Model):
     # TODO this field could be defined directly on l10n_ar_account_withholding
     arba_cit = fields.Char(
         "CIT ARBA",
-        help="Clave de Identificación Tributaria de ARBA",
+        help="ARBA Tax Identification Key. A branch with the same CUIT that leaves it empty uses the one of its "
+        "parent company.",
     )
     # la fecha de comienzo de actividades puede ser por cada punto de venta distinta, lo convertimos a related del
     # partner
@@ -37,6 +38,27 @@ class ResCompany(models.Model):
                 if parent.account_fiscal_country_id.code == "AR":
                     vals["display_invoice_tax_company_currency"] = False
         return super().create(vals_list)
+
+    def _l10n_ar_get_same_cuit_ancestors(self):
+        """``self`` and its ancestors with the same CUIT, nearest first, up to the first break."""
+        self.ensure_one()
+
+        def cuit(company):
+            vat = (company.vat or "").strip()
+            return "" if vat == "/" else vat
+
+        companies = self
+        own_cuit = cuit(self.sudo())
+        parent = self.sudo().parent_id
+        while own_cuit and parent and cuit(parent) == own_cuit:
+            companies |= self.browse(parent.id)
+            parent = parent.parent_id
+        return companies
+
+    def _l10n_ar_get_same_cuit_company_with(self, field_name):
+        """Nearest company of the same fiscal entity with ``field_name`` set, in sudo, or empty."""
+        self.ensure_one()
+        return self._l10n_ar_get_same_cuit_ancestors().sudo().filtered(field_name)[:1]
 
     @api.model
     def _l10n_ar_ux_hide_invoice_tax_company_currency(self):

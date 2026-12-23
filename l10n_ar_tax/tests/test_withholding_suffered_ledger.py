@@ -120,6 +120,10 @@ class TestWithholdingSufferedLedger(TransactionCase):
                 "vat": "30710158262",
             }
         )
+        # these tests type the suffered withholdings by hand: a fiscal position without taxes keeps perceptions out
+        cls.customer.with_company(cls.company).property_account_position_id = cls.env["account.fiscal.position"].create(
+            {"name": "Test withholding suffered without perceptions", "company_id": cls.company.id}
+        )
         cls.invoice_a = cls.env.ref("l10n_ar.dc_a_f")
         cls.bank_journal = cls.env["account.journal"].search(
             [("company_id", "=", cls.company.id), ("type", "=", "bank")], limit=1

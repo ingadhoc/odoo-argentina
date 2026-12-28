@@ -19,7 +19,13 @@
 ##############################################################################
 {
     "name": "Automatic Argentinian Withholdings on Payments",
+<<<<<<< 2f6bafd49954dd5e0c49d8ce668d41a97e2bca5f
     "version": "20.0.1.3.0",
+||||||| f1ecb05f2db67069a42a7554e6543dda1ace0c4c
+    "version": "19.0.1.43.0",
+=======
+    "version": "19.0.1.44.0",
+>>>>>>> 0609ceed47ebdc3c14e89e509734f19dc4354331
     "author": "ADHOC SA,Odoo Community Association (OCA)",
     "website": "www.adhoc.com.ar",
     "license": "AGPL-3",

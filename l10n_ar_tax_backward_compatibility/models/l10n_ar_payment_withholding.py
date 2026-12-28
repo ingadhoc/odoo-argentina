@@ -103,7 +103,7 @@ class l10nArPaymentWithholding(models.Model):
 
         domain_same_period_withholdings = [
             *self._check_company_domain(tax_id.company_id),
-            ("payment_id.state", "in", ["paid", "posted"]),
+            ("payment_id.state", "in", ["in_process", "paid"]),
             ("payment_id.is_backward_withholding_payment", "=", True),
             ("regime_tax_id.l10n_ar_code", "=", tax_id.l10n_ar_code),
             ("regime_tax_id.l10n_ar_tax_type", "in", ["earnings", "earnings_scale"]),
@@ -125,7 +125,7 @@ class l10nArPaymentWithholding(models.Model):
         tax_id = self._get_withholding_tax()
         domain_same_period_base = [
             *self._check_company_domain(tax_id.company_id),
-            ("payment_id.state", "in", ["paid", "posted"]),
+            ("payment_id.state", "in", ["in_process", "paid"]),
             ("payment_id.is_backward_withholding_payment", "=", True),
             ("regime_tax_id.l10n_ar_code", "=", tax_id.l10n_ar_code),
             ("regime_tax_id.l10n_ar_tax_type", "in", ["earnings", "earnings_scale"]),

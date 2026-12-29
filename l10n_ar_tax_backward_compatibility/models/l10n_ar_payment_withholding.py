@@ -80,10 +80,9 @@ class l10nArPaymentWithholding(models.Model):
     ########################
 
     def _get_withholding_tax(self):
-        """If payment is a backward withholding payment the applied tax is regime_tax_id.
-        Gross income lines (the ones with a state) may also have a regime but keep their own tax."""
+        """If payment is a backward withholding payment the applied tax is regime_tax_id"""
         self.ensure_one()
-        if self.payment_id.is_backward_withholding_payment and self.regime_tax_id and not self.tax_id.l10n_ar_state_id:
+        if self.payment_id.is_backward_withholding_payment and self.regime_tax_id:
             return self.regime_tax_id
         return super()._get_withholding_tax()
 
@@ -97,32 +96,43 @@ class l10nArPaymentWithholding(models.Model):
         """Avoid compute bases backward payments two times"""
         return super()._get_same_period_base_domain() + [("payment_id.is_backward_withholding_payment", "=", False)]
 
-    def _get_same_period_backward_domain(self):
-        """All the lines of the migrated payments of the period with the same regime, whatever their tax"""
+    def _get_same_period_withholdings_amount(self):
+        amount = super()._get_same_period_withholdings_amount()
         to_date, from_date = self._get_same_period_dates()
         tax_id = self._get_withholding_tax()
-        return [
+
+        domain_same_period_withholdings = [
             *self._check_company_domain(tax_id.company_id),
             ("payment_id.state", "in", ["in_process", "paid"]),
             ("payment_id.is_backward_withholding_payment", "=", True),
-            ("payment_id.partner_type", "=", "supplier"),
-            ("regime_code", "!=", False),
-            ("regime_code", "=", tax_id.l10n_ar_code),
+            ("regime_tax_id.l10n_ar_code", "=", tax_id.l10n_ar_code),
+            ("regime_tax_id.l10n_ar_tax_type", "in", ["earnings", "earnings_scale"]),
             ("payment_id.partner_id.commercial_partner_id", "=", self.payment_id.partner_id.commercial_partner_id.id),
             ("payment_id.date", "<=", to_date),
             ("payment_id.date", ">=", from_date),
         ]
 
-    def _get_same_period_withholdings_amount(self):
-        amount = super()._get_same_period_withholdings_amount()
-        lines = self.search(self._get_same_period_backward_domain())
-        return amount + abs(sum(lines.filtered(lambda x: x._get_withholding_tax() == x.regime_tax_id).mapped("amount")))
+        if same_period_partner_withholdings := self._read_group(
+            domain_same_period_withholdings, ["company_id"], ["amount:sum"]
+        ):
+            amount += abs(same_period_partner_withholdings[0][1])
+        return amount
 
     def _get_same_period_base_amount(self):
+        self.ensure_one()
         amount = super()._get_same_period_base_amount()
-        lines = self.search(self._get_same_period_backward_domain())
-        # One base per payment, even if it has no earnings line because it was below the minimum
-        for payment_lines in lines.grouped("payment_id").values():
-            earnings_line = payment_lines.filtered(lambda x: x._get_withholding_tax() == x.regime_tax_id)
-            amount += abs((earnings_line or payment_lines)[0].base_amount)
+        to_date, from_date = self._get_same_period_dates()
+        tax_id = self._get_withholding_tax()
+        domain_same_period_base = [
+            *self._check_company_domain(tax_id.company_id),
+            ("payment_id.state", "in", ["in_process", "paid"]),
+            ("payment_id.is_backward_withholding_payment", "=", True),
+            ("regime_tax_id.l10n_ar_code", "=", tax_id.l10n_ar_code),
+            ("regime_tax_id.l10n_ar_tax_type", "in", ["earnings", "earnings_scale"]),
+            ("payment_id.partner_id.commercial_partner_id", "=", self.payment_id.partner_id.commercial_partner_id.id),
+            ("payment_id.date", "<=", to_date),
+            ("payment_id.date", ">=", from_date),
+        ]
+        if same_period_partner_base := self._read_group(domain_same_period_base, ["company_id"], ["base_amount:sum"]):
+            amount += abs(same_period_partner_base[0][1])
         return amount

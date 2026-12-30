@@ -71,6 +71,8 @@
             <table class="table table-sm o_main_table" name="payments_table">
                 <t t-set="secondary_currency" t-value="o.currency_id if o.other_currency else o.counterpart_currency_id"/>
                 <t t-set="secondary_currency_rate" t-value="o.exchange_rate if o.other_currency else o.counterpart_exchange_rate"/>
+                <!-- Unsigned, so that it keeps the sign of Total Imputed, which is sum(matched + unmatched). -->
+                <t t-set="total_paid" t-value="sum([abs(total) for total in payment_bundle.mapped('payment_total')])"/>
                 <thead style="display: table-row-group">
                     <tr>
                         <th><span>Payments</span></th>
@@ -174,10 +176,10 @@
                     <tr>
                         <td><strong><span>Total Paid</span></strong></td>
                         <td class="text-right" t-if="secondary_currency">
-                            <strong><span class="text-nowrap" t-out="secondary_currency.round(sum(payment_bundle.mapped('payment_total')) / secondary_currency_rate)" t-options="{'widget': 'monetary', 'display_currency': secondary_currency}"/></strong>
+                            <strong><span class="text-nowrap" t-out="secondary_currency.round(total_paid / secondary_currency_rate)" t-options="{'widget': 'monetary', 'display_currency': secondary_currency}"/></strong>
                         </td>
                         <td class="text-right">
-                            <strong><span class="text-nowrap" t-out="sum(payment_bundle.mapped('payment_total'))" t-options="{'widget': 'monetary', 'display_currency': o.company_currency_id}"/></strong>
+                            <strong><span class="text-nowrap" t-out="total_paid" t-options="{'widget': 'monetary', 'display_currency': o.company_currency_id}"/></strong>
                         </td>
                     </tr>
                 </tfoot>
@@ -201,10 +203,10 @@
                                 <span class="text-nowrap" t-field="line.date_maturity"/>
                             </td>
                             <td class="text-right o_price_total">
-                                <span class="text-nowrap" t-out="(o.partner_type == 'supplier' and -1.0 or 1.0) * line.balance" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/>
+                                <span class="text-nowrap" t-out="(o.payment_type == 'outbound' and -1.0 or 1.0) * line.balance" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/>
                             </td>
                             <td class="text-right o_price_total">
-                                <span class="text-nowrap" t-out="(o.partner_type == 'supplier' and -1.0 or 1.0) * line.payment_matched_amount" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/>
+                                <span class="text-nowrap" t-out="(o.payment_type == 'outbound' and -1.0 or 1.0) * line.payment_matched_amount" t-options='{"widget": "monetary", "display_currency": o.company_currency_id}'/>
                             </td>
                         </tr>
                         <span class="reversal_move_lines"/>

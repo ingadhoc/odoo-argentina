@@ -99,3 +99,63 @@ class TestPaymentNetAmountChecksJournal(TestArWithholdingArRi):
         payment._onchange_withholdings()
 
         self.assertEqual(payment.amount, check.amount, "With checks selected the amount is the checks total")
+
+    def test_recompute_to_pay_amount_with_several_bills(self):
+        """Checks for less than the debt of two bills: the refresh button nets the withholding of what is paid."""
+        # net 20.000 + VAT 21% = 24.200 each
+        bills = self.env["account.move"].create(
+            [
+                {
+                    "move_type": "in_invoice",
+                    "partner_id": self.res_partner_adhoc.id,
+                    "company_id": self.company_ri.id,
+                    "invoice_date": self.today,
+                    "l10n_latam_document_number": number,
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "product_id": self.product_a.id,
+                                "quantity": 1,
+                                "price_unit": 20000,
+                                "tax_ids": [Command.set(self.tax_21.ids)],
+                            }
+                        )
+                    ],
+                }
+                for number in ("1-501", "1-502")
+            ]
+        )
+        bills.action_post()
+        check = self.in_third_party_check(self.check_journal).l10n_latam_new_check_ids
+        payment = self.env["account.payment"].create(
+            {
+                "payment_type": "outbound",
+                "partner_type": "supplier",
+                "partner_id": self.res_partner_adhoc.id,
+                "journal_id": self.check_journal.id,
+                "payment_method_line_id": self.check_journal.outbound_payment_method_line_ids[0].id,
+                "l10n_latam_move_check_ids": [Command.set(check.ids)],
+            }
+        )
+        payable_lines = bills.line_ids.filtered(lambda line: line.account_type == "liability_payable")
+        payment.to_pay_move_line_ids = [Command.set(payable_lines.ids)]
+        wth_tax = self.tax_wth_test_1.copy({"name": "IIBB WTH 2.5% checks", "amount": 2.5})
+        payment.l10n_ar_withholding_line_ids = [Command.clear(), Command.create({"tax_id": wth_tax.id})]
+        self.assertEqual(payment.to_pay_amount, 48400)
+        self.assertEqual(payment.withholdings_amount, 1000)
+
+        payment.compute_to_pay_amount_for_check()
+
+        self.assertEqual(payment.amount, check.amount)
+        self.assertEqual(payment.payment_difference, 0)
+        # check 30.762,71 = to pay * (1 - 2.5% / 1.21)
+        self.assertAlmostEqual(payment.to_pay_amount, 31411.72, delta=0.02)
+        self.assertAlmostEqual(payment.withholdings_amount, 649.01, delta=0.02)
+
+        # check just below the first bill: the last one is only paid thanks to the withholding
+        payment.write({"write_off_amount": 24000 - check.amount, "to_pay_amount": 48400})
+        payment.compute_to_pay_amount_for_check()
+
+        self.assertEqual(payment.payment_difference, 0)
+        # 24.000 = to pay * (1 - 2.5% / 1.21)
+        self.assertAlmostEqual(payment.to_pay_amount, 24506.33, delta=0.02)

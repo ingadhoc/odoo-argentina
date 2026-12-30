@@ -523,17 +523,11 @@ class AccountPayment(models.Model):
                     rec.to_pay_amount -= rec.payment_difference
                 elif -rec.payment_difference > 0:
                     rec.to_pay_amount += 0.01
-                elif rec.to_pay_amount > rec.amount:
+                else:
                     # este caso es por ej. si el cliente ya habia pre-completado con un to_pay_amount mayor al amount
                     # del pago
-                    rec.to_pay_amount = 0.0
-                else:
-                    raise UserError(
-                        "Hubo un error al querer computar el importe a pagar. Llegamos a estos valores:\n"
-                        "* to_pay_amount: %s\n"
-                        "* payment_difference: %s\n"
-                        "* amount: %s" % (rec.to_pay_amount, rec.payment_difference, rec.amount)
-                    )
+                    # go down step by step: below the final amount, _compute_base_amount may raise
+                    rec.to_pay_amount -= rec.payment_difference
             rec.with_context(skip_account_move_synchronization=False)._synchronize_to_moves(
                 {"l10n_ar_withholding_line_ids"}
             )

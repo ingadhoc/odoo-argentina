@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import requests
 from odoo.addons.l10n_ar.tests.common import TestArCommon
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.exceptions import UserError
 from odoo.fields import Command
 from odoo.tests import common, tagged
@@ -111,7 +112,7 @@ class TestRentasCordobaWsErrors(RentasCordobaWsMixin, common.TransactionCase):
 
 
 @tagged("post_install", "-at_install")
-class TestRentasCordobaFiscalPosition(RentasCordobaWsMixin, TestArCommon):
+class TestRentasCordobaFiscalPosition(RentasCordobaWsMixin, SingleChartMixin, TestArCommon):
     """La falla del webservice viaja como UserError por la cadena de la posición fiscal.
 
     Los tests de arriba llaman al método del webservice directo. Acá entramos por

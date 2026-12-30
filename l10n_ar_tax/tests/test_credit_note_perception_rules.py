@@ -2,12 +2,13 @@ from unittest.mock import patch
 
 from dateutil.relativedelta import relativedelta
 from odoo import Command, fields
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.addons.l10n_ar_withholding.tests.test_withholding_ar_ri import TestArWithholdingArRi
 from odoo.tests import Form, tagged
 
 
 @tagged("-at_install", "post_install")
-class TestCreditNotePerceptionRules(TestArWithholdingArRi):
+class TestCreditNotePerceptionRules(SingleChartMixin, TestArWithholdingArRi):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

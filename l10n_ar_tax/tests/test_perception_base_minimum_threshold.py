@@ -31,11 +31,12 @@ los impuestos con las líneas base que ya no existen:
 
 from odoo import Command
 from odoo.addons.l10n_ar.tests.common import TestArCommon
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.tests import tagged
 
 
 @tagged("-at_install", "post_install")
-class TestPerceptionBaseMinimumThreshold(TestArCommon):
+class TestPerceptionBaseMinimumThreshold(SingleChartMixin, TestArCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

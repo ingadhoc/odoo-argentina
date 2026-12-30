@@ -1,10 +1,11 @@
 from odoo import Command, fields
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.addons.l10n_ar_withholding.tests.test_withholding_ar_ri import TestArWithholdingArRi
 from odoo.tests import tagged
 
 
 @tagged("-at_install", "post_install")
-class TestPaymentWithholdingValidation(TestArWithholdingArRi):
+class TestPaymentWithholdingValidation(SingleChartMixin, TestArWithholdingArRi):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

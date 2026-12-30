@@ -1,9 +1,10 @@
 from odoo.addons.l10n_ar.tests.common import TestArCommon
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.tests import tagged
 
 
 @tagged("post_install", "-at_install")
-class TestTaxGroupJurisdictionSequence(TestArCommon):
+class TestTaxGroupJurisdictionSequence(SingleChartMixin, TestArCommon):
     """Jurisdiction and withholding sequence live in the tax group; AR taxes read them from there."""
 
     def _ref(self, xmlid):

@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from odoo import Command, fields
 from odoo.addons.l10n_ar.tests.common import TestArCommon
-from odoo.addons.l10n_ar_tax.tests.common import WithholdingCommon
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin, WithholdingCommon
 from odoo.addons.l10n_latam_check.models.account_payment import AccountPayment as LatamCheckPayment
 from odoo.tests import Form, tagged
 
@@ -263,7 +263,7 @@ class TestWithholdingGrossAmount(WithholdingCommon):
 
 
 @tagged("post_install", "-at_install")
-class TestWithholdingGrossAmountChecks(TestArCommon):
+class TestWithholdingGrossAmountChecks(SingleChartMixin, TestArCommon):
     """With checks the checks are the net amount: the gross one adds the withholdings.
 
     Its own class because the checks need the Argentinian chart of accounts, not the generic company.

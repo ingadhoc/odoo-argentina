@@ -10,11 +10,12 @@ Rates: 1 USD = 1200 ARS, 1 EUR = 1320 ARS.
 
 from odoo import Command, fields
 from odoo.addons.l10n_ar.tests.common import TestArCommon
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.tests import Form, tagged
 
 
 @tagged("post_install", "-at_install")
-class TestPaymentWithholdingMultimoneda(TestArCommon):
+class TestPaymentWithholdingMultimoneda(SingleChartMixin, TestArCommon):
     """Withholdings of supplier payments in foreign currency."""
 
     @classmethod

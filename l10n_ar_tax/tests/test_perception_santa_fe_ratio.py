@@ -1,10 +1,11 @@
 from odoo import Command
 from odoo.addons.l10n_ar.tests.common import TestArCommon
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.tests import tagged
 
 
 @tagged("-at_install", "post_install")
-class TestPerceptionSantaFeRatio(TestArCommon):
+class TestPerceptionSantaFeRatio(SingleChartMixin, TestArCommon):
     """Percepción de Santa Fe con ratio 50 (Convenio Multilateral), alícuota 3%."""
 
     @classmethod

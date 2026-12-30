@@ -24,6 +24,7 @@ from unittest.mock import patch
 
 from odoo import Command
 from odoo.addons.l10n_ar.tests.common import TestArCommon
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.api import Environment
 from odoo.tests import tagged
 from odoo.tools import file_path
@@ -38,7 +39,7 @@ PADRON_FROM, PADRON_TO = "2026-03-01", "2026-03-31"
 
 
 @tagged("-at_install", "post_install")
-class TestPadronSantaFeContributorType(TestArCommon):
+class TestPadronSantaFeContributorType(SingleChartMixin, TestArCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

@@ -27,11 +27,12 @@ caso 5 (descubierto raíz por @jgo, sesión 2026-05-13).
 
 from odoo import Command
 from odoo.addons.l10n_ar.tests.common import TestArCommon
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.tests import tagged
 
 
 @tagged("-at_install", "post_install")
-class TestVatFiscalPositionEligibility(TestArCommon):
+class TestVatFiscalPositionEligibility(SingleChartMixin, TestArCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

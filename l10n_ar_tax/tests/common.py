@@ -4,9 +4,20 @@ from odoo.addons.l10n_ar.tests.common import TestArCommon
 from odoo.tests import Form
 
 
-class L10nArTaxPaymentCommon(TestArCommon):
+class SingleChartMixin:
+    """Skip the chart of accounts of company_mono, that no test here uses: loading it takes almost half of the
+    setup of TestArCommon. Any other company gets its chart."""
+
+    @classmethod
+    def _use_chart_template(cls, company, chart_template_ref=None):
+        # company_mono is not set yet: its name is what TestArCommon creates it with
+        if company.name != "(AR) Monotributista (Unit Tests)":
+            super()._use_chart_template(company, chart_template_ref)
+
+
+class L10nArTaxPaymentCommon(SingleChartMixin, TestArCommon):
     """Supplier payment pro payments that propose their withholdings from a fiscal position, as the user registers
-    them from the bill (company RI, 2023-01-01, ARS)."""
+    them from the bill (company RI, 2023-01-01, ARS). company_mono has no chart of accounts."""
 
     @classmethod
     def setUpClass(cls):

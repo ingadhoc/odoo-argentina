@@ -1,10 +1,11 @@
 from odoo import Command
 from odoo.addons.l10n_ar.tests.common import TestArCommon
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.tests import new_test_user, tagged
 
 
 @tagged("-at_install", "post_install")
-class TestWithholdingFiscalPositionBranches(TestArCommon):
+class TestWithholdingFiscalPositionBranches(SingleChartMixin, TestArCommon):
     """A vendor payment of a branch only offers the parent's withholding positions shared with it."""
 
     @classmethod

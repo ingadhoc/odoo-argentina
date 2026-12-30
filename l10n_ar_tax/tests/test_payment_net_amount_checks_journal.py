@@ -1,10 +1,11 @@
 from odoo import Command, fields
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.addons.l10n_ar_withholding.tests.test_withholding_ar_ri import TestArWithholdingArRi
 from odoo.tests import Form, tagged
 
 
 @tagged("post_install_l10n", "post_install", "-at_install")
-class TestPaymentNetAmountChecksJournal(TestArWithholdingArRi):
+class TestPaymentNetAmountChecksJournal(SingleChartMixin, TestArWithholdingArRi):
     """A vendor payment opened from the bill with a third party checks journal
     kept the gross amount (withholdings added on top) when the journal was changed afterwards."""
 

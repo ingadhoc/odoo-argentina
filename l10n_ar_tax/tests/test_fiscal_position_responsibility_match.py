@@ -1,10 +1,11 @@
 from odoo import Command
 from odoo.addons.l10n_ar.tests.common import TestArCommon
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.tests import tagged
 
 
 @tagged("-at_install", "post_install")
-class TestFiscalPositionResponsibilityMatch(TestArCommon):
+class TestFiscalPositionResponsibilityMatch(SingleChartMixin, TestArCommon):
     """A fiscal position without ARCA responsibility types is not applied by itself, as in 19.0 (only AR Domestic)."""
 
     @classmethod

@@ -2,13 +2,14 @@ from unittest.mock import patch
 
 from odoo import Command, fields
 from odoo.addons.l10n_ar_tax.models.res_company import ResCompany
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.addons.l10n_ar_withholding.tests.test_withholding_ar_ri import TestArWithholdingArRi
 from odoo.exceptions import UserError
 from odoo.tests import tagged
 
 
 @tagged("-at_install", "post_install")
-class TestPerceptionsHooks(TestArWithholdingArRi):
+class TestPerceptionsHooks(SingleChartMixin, TestArWithholdingArRi):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

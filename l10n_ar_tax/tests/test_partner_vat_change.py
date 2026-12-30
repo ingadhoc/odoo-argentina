@@ -1,13 +1,14 @@
 import re
 
 from odoo import Command, fields
+from odoo.addons.l10n_ar_tax.tests.common import SingleChartMixin
 from odoo.addons.l10n_ar_withholding.tests.test_withholding_ar_ri import TestArWithholdingArRi
 from odoo.exceptions import UserError
 from odoo.tests import tagged
 
 
 @tagged("-at_install", "post_install")
-class TestPartnerVatChange(TestArWithholdingArRi):
+class TestPartnerVatChange(SingleChartMixin, TestArWithholdingArRi):
     def setUp(self):
         super().setUp()
         self.ar_partner = self.env["res.partner"].create(

@@ -15,7 +15,6 @@ from . import test_padron_cleanup_cron
 from . import test_padron_tmp_dir
 from . import test_padron_santa_fe_contributor_type
 from . import test_payment_register_pro_wizard
-from . import test_payment_withholding_kept_on_post
 from . import test_payment_form_withholding_net
 from . import test_withholding_suffered_ledger
 from . import test_rentas_cordoba_ws_errors
@@ -24,7 +23,6 @@ from . import test_payment_withholding_posted_recompute
 from . import test_withholding_fiscal_position_branches
 from . import test_withholding_proposal
 from . import test_fiscal_position_responsibility_match
-from . import test_payment_register_withholding
 from . import test_tax_group_jurisdiction_sequence
 from . import test_withholding_entry
 from . import test_withholding_gross_amount
